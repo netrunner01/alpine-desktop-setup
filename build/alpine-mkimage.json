@@ -1,0 +1,29 @@
+{
+  "aports_revision": "3db0a46d5ef507f6faaa9c0c0fc52181a277e9b7",
+  "sources": [
+    {
+      "path": "scripts/mkimage.sh",
+      "url": "https://raw.githubusercontent.com/alpinelinux/aports/3db0a46d5ef507f6faaa9c0c0fc52181a277e9b7/scripts/mkimage.sh",
+      "sha256": "0a0e27c69ee8a4d9f977cae5cbe898e5c14bd14b7bab05f1d20945717eb13de7",
+      "bytes": 7545
+    },
+    {
+      "path": "scripts/mkimg.standard.sh",
+      "url": "https://raw.githubusercontent.com/alpinelinux/aports/3db0a46d5ef507f6faaa9c0c0fc52181a277e9b7/scripts/mkimg.standard.sh",
+      "sha256": "0efb4404a69a8cb0a9758b7529f370dd4ee16d46ba38fe00890cd96d31814b67",
+      "bytes": 2502
+    },
+    {
+      "path": "scripts/mkimg.base.sh",
+      "url": "https://raw.githubusercontent.com/alpinelinux/aports/3db0a46d5ef507f6faaa9c0c0fc52181a277e9b7/scripts/mkimg.base.sh",
+      "sha256": "88519fc25119d715d20226e4dd02f3a9d5a9fcb94a918e0a188960d20b549737",
+      "bytes": 9265
+    },
+    {
+      "path": "scripts/mkimage-yaml.sh",
+      "url": "https://raw.githubusercontent.com/alpinelinux/aports/3db0a46d5ef507f6faaa9c0c0fc52181a277e9b7/scripts/mkimage-yaml.sh",
+      "sha256": "c659890f67640585310b032215355bf69b235480207fe19875356698535c9494",
+      "bytes": 1846
+    }
+  ]
+}

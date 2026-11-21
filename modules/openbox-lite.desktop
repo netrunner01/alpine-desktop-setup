@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Openbox Lite
+Comment=Openbox with native D-Bus session and desktop essentials
+Exec=/usr/bin/dbus-run-session -- /usr/bin/openbox-session
+TryExec=/usr/bin/openbox-session
+Type=Application
+DesktopNames=OPENBOX;

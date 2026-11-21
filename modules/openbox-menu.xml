@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="Openbox Lite">
+    <item label="Web browser — Firefox"><action name="Execute"><command>firefox</command></action></item>
+    <item label="Files"><action name="Execute"><command>pcmanfm</command></action></item>
+    <item label="Terminal"><action name="Execute"><command>lxterminal</command></action></item>
+    <menu id="alpine-desktop-applications" label="Applications" execute="alpine-desktop-appmenu"/>
+    <separator label="Settings"/>
+    <item label="Appearance, icons and fonts"><action name="Execute"><command>xfce4-appearance-settings</command></action></item>
+    <item label="Display"><action name="Execute"><command>xfce4-display-settings</command></action></item>
+    <item label="Mouse and cursor theme"><action name="Execute"><command>xfce4-mouse-settings</command></action></item>
+    <item label="Window decorations"><action name="Execute"><command>obconf-qt</command></action></item>
+    <item label="Network connections"><action name="Execute"><command>nm-connection-editor</command></action></item>
+    <item label="Audio"><action name="Execute"><command>pavucontrol</command></action></item>
+    <item label="Power management"><action name="Execute"><command>xfce4-power-manager-settings</command></action></item>
+    <separator label="System"/>
+    <item label="Software and updates"><action name="Execute"><command>alpine-desktop-software</command></action></item>
+    <item label="Update system (text)"><action name="Execute"><command>lxterminal -t "Update system" -e alpine-desktop-update</command></action></item>
+    <separator/>
+    <item label="Log out"><action name="Exit"><prompt>yes</prompt></action></item>
+    <item label="Restart computer"><action name="Execute"><command>loginctl reboot</command></action></item>
+    <item label="Shut down computer"><action name="Execute"><command>loginctl poweroff</command></action></item>
+  </menu>
+</openbox_menu>

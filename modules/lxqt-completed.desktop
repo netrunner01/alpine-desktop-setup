@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=LXQt (completed)
+Comment=LXQt with graphical-session service lifetime
+Exec=/usr/bin/dbus-run-session -- /usr/bin/startlxqt
+TryExec=/usr/bin/startlxqt
+Type=Application
+DesktopNames=LXQt;
