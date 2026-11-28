@@ -23,7 +23,7 @@ class IsoProfileTests(unittest.TestCase):
         text=(root/'iso/desktop-media.sh').read_text()
         setup=text.split('    setup)')[1].split('    *)')[0]
         # Signed media packages only, verified copy, native desktop command, verified bootstrap.
-        for required in ('apk --no-network --repository','install-local.py','setup-desktop xfce','setup-desktop lxqt','bootstrap.py" --offline','--action configure'):
+        for required in ('apk --no-network --repository','install-local.py','setup-desktop xfce','setup-desktop lxqt','setup-desktop mate','bootstrap.py" --offline','--action configure'):
             self.assertIn(required,setup)
         for forbidden in ('--allow-untrusted','http','| sh','activate'):self.assertNotIn(forbidden,setup)
         if os.name=='nt':return
@@ -51,7 +51,7 @@ class IsoProfileTests(unittest.TestCase):
         code=[line for line in text.splitlines() if not line.lstrip().startswith('#') and 'tell ' not in line]
         for forbidden in ('setup-alpine','setup-disk','mkfs','wipefs','reboot','apk add'):self.assertNotIn(forbidden,'\n'.join(code))
         installer=(root/'iso/installer.py').read_text()
-        self.assertIn("PROFILES = {'xfce': 'XFCE', 'lxqt': 'LXQt', 'openbox': 'Openbox Lite'}",installer)
+        self.assertIn("PROFILES = {'xfce': 'XFCE', 'lxqt': 'LXQt', 'openbox': 'Openbox Lite', 'mate': 'MATE'}",installer)
     def test_no_desktop_in_live_world(self):
         text=(Path(__file__).resolve().parents[1]/'iso/genapkovl-desktop.sh').read_text()
         for forbidden in ('xfce4-session','lxqt-session','openbox','firefox','falkon'):self.assertNotIn(forbidden,text)

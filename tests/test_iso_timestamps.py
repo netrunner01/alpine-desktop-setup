@@ -21,7 +21,7 @@ profile_desktop
 printf '%s' "$iso_opts"
 '''
         return shlex.split(subprocess.check_output(['sh'], input=script, text=True,
-            cwd=ROOT, env={**os.environ, 'SOURCE_DATE_EPOCH': str(EPOCH)}))
+            cwd=ROOT, env={**os.environ, 'SOURCE_DATE_EPOCH': str(EPOCH), 'DESKTOP_VERSION': '2.0', 'RELEASE': '3.24.4'}))
 
     def test_profile_retains_native_options_and_sets_fixed_file_dates(self):
         options = self.options()

@@ -28,8 +28,8 @@ printf '%s\n' '#!/bin/sh' '[ -x /usr/local/bin/alpine-desktop-live ] || exit 0' 
 chmod 755 "$work/etc/local.d/alpine-desktop-installer.start"
 ln -s /etc/init.d/local "$work/etc/runlevels/default/local"
 case ${DESKTOP_IDENTITY:-TEST_ONLY} in
-    PRODUCTION) banner='Alpine Desktop Setup';;
-    *) banner="Alpine Desktop Setup ${DESKTOP_IDENTITY:-TEST_ONLY} — not a production release.";;
+    PRODUCTION) banner="Alpine Desktop Setup${DESKTOP_VERSION:+ $DESKTOP_VERSION}";;
+    *) banner="Alpine Desktop Setup${DESKTOP_VERSION:+ $DESKTOP_VERSION} ${DESKTOP_IDENTITY:-TEST_ONLY} — not a production release.";;
 esac
 cat > "$work/etc/motd" <<EOF
 $banner

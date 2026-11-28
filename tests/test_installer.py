@@ -62,6 +62,16 @@ class BuildLabelTests(unittest.TestCase):
         self.assertEqual(self.label("IDENTITY = 'TEST_ONLY'  # RELEASE_IDENTITY\n"), 'TEST_ONLY')
         self.assertEqual(self.label("IDENTITY = 'PRODUCTION'  # RELEASE_IDENTITY\n"), 'PRODUCTION')
 
+    def test_version_is_read_from_the_same_signed_entry_file(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(installer.build_version(Path(folder)), '')
+            (Path(folder) / 'bootstrap.py').write_text("IDENTITY = 'PRODUCTION'  # RELEASE_IDENTITY\nVERSION = '2.0'  # PROJECT_VERSION\n")
+            self.assertEqual(installer.build_version(Path(folder)), '2.0')
+            (Path(folder) / 'bootstrap.py').write_text("VERSION = 'two'  # PROJECT_VERSION\n")
+            self.assertEqual(installer.build_version(Path(folder)), '')
+        self.assertRegex(installer.build_version(ROOT), r'^[0-9]+\.[0-9]+(\.[0-9]+)?$')
+
     def test_missing_or_unknown_label_is_shown_as_a_test_build(self):
         self.assertEqual(self.label(None), 'TEST_ONLY')
         self.assertEqual(self.label("IDENTITY = 'OFFICIAL'  # RELEASE_IDENTITY\n"), 'TEST_ONLY')

@@ -33,5 +33,16 @@ class ProfileStorageTests(unittest.TestCase):
         self.assertEqual(p.returncode,0,p.stdout+p.stderr)
         self.assertIn('pcmanfm',p.stdout);self.assertIn('polkit-gnome',p.stdout)
         self.assertNotIn('thunar',p.stdout);self.assertNotIn('lxqt-policykit',p.stdout)
+    def test_mate_uses_its_own_file_manager_and_agent(self):
+        p=self.run_shell('select_profile mate || exit; apk() { echo "$3"; }; packages')
+        self.assertEqual(p.returncode,0,p.stdout+p.stderr)
+        self.assertIn('caja',p.stdout);self.assertIn('mate-polkit',p.stdout);self.assertIn('polkit-elogind',p.stdout)
+        self.assertNotIn('thunar',p.stdout);self.assertNotIn('polkit-gnome',p.stdout)
+    def test_native_mate_agent_is_not_a_conflict(self):
+        p=self.run_shell('select_profile mate || exit; apk() { [ "$3" = mate-polkit ]; }; conflicts')
+        self.assertEqual(p.returncode,0,p.stdout+p.stderr)
+    def test_mate_agent_is_still_a_conflict_elsewhere(self):
+        p=self.run_shell('select_profile xfce || exit; apk() { [ "$3" = mate-polkit ]; }; conflicts')
+        self.assertEqual(p.returncode,42,p.stdout+p.stderr)
 
 if __name__=='__main__':unittest.main()

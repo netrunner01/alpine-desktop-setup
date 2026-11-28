@@ -22,7 +22,8 @@ from urllib.parse import urlsplit
 
 PUBLIC_KEY = 'RWRcedujWiUbF/iQpOflJ2owm9rdIGYSfqsQIoUj1lz0XpFzZj2jM8SI'  # RELEASE_KEY
 IDENTITY = 'TEST_ONLY'  # RELEASE_IDENTITY
-FILES = ('setup-xfce.sh','setup-lxqt.sh','setup-openbox.sh',
+VERSION = '2.0'  # PROJECT_VERSION
+FILES = ('setup-xfce.sh','setup-lxqt.sh','setup-openbox.sh','setup-mate.sh',
          'modules/audio.sh','modules/desktop.sh','modules/memory.sh',
          'modules/network.sh','modules/network-interfaces.awk','modules/storage.sh',
          'modules/openbox.sh','modules/openbox-autostart.sh','modules/openbox-menu.xml',
@@ -158,7 +159,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     source=parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--offline',type=Path);source.add_argument('--url')
-    parser.add_argument('--profile',required=True,choices=('xfce','lxqt','openbox'))
+    parser.add_argument('--profile',required=True,choices=('xfce','lxqt','openbox','mate'))
     parser.add_argument('--action',choices=('inspect','configure','verify'),default='inspect')
     parser.add_argument('--interface',default='eth0')
     args=parser.parse_args()

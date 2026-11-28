@@ -88,6 +88,9 @@ openssl rsa -in "$PACKAGER_PRIVKEY" -pubout -out "$PACKAGER_PUBKEY" 2>/dev/null
 # 5. Alpine's mkimage does all the image work.
 export DESKTOP_INPUT="$input"
 export DESKTOP_IDENTITY=UNOFFICIAL
+DESKTOP_VERSION=$(sed -n "s/^VERSION = '\([0-9.]*\)'  # PROJECT_VERSION\$/\1/p" "$input/distribution/bootstrap.py")
+[ -n "$DESKTOP_VERSION" ] || fail 'the setup files carry no project version'
+export DESKTOP_VERSION
 export TMPDIR="$work/tmp"
 SOURCE_DATE_EPOCH=$(date +%s)
 export SOURCE_DATE_EPOCH

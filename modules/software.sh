@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installs "Software and updates", a graphical front-end to Alpine's apk, for
-# all three desktops. It adds one program, one root-only helper and one menu
+# every desktop. It adds one program, one root-only helper and one menu
 # entry. No polkit rule is added: the helper runs through pkexec's standard
 # action, which asks for an administrator password every time.
 set -u

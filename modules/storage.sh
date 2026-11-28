@@ -22,6 +22,11 @@ select_profile() {
             STORAGE_PREREQUISITES='pcmanfm polkit-gnome'
             STORAGE_INSTALL='udisks2 gvfs polkit-elogind'
             STORAGE_AGENT=polkit-gnome;;
+        mate)
+            STORAGE_PACKAGES='udisks2 mate-polkit gvfs caja polkit-elogind'
+            STORAGE_PREREQUISITES='caja mate-polkit'
+            STORAGE_INSTALL='udisks2 gvfs polkit-elogind'
+            STORAGE_AGENT=mate-polkit;;
         *) say FAIL 'unsupported storage profile'; return 2;;
     esac
 }
@@ -96,5 +101,5 @@ case ${1:-inspect} in
     inspect) packages; say UNVERIFIED 'service and user operations require verify and a session test';;
     configure) configure;;
     verify) verify;;
-    *) echo 'Usage: sh storage.sh inspect|configure|verify [--profile xfce|lxqt|openbox]' >&2; exit 2;;
+    *) echo 'Usage: sh storage.sh inspect|configure|verify [--profile xfce|lxqt|openbox|mate]' >&2; exit 2;;
 esac

@@ -16,9 +16,9 @@ case ${1-} in
         # It only chains the documented native steps. Alpine's installer has
         # already finished; no disk, partition or bootloader is touched here.
         if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
-            echo 'Usage: desktop-media setup xfce|lxqt|openbox [INTERFACE]' >&2; exit 2
+            echo 'Usage: desktop-media setup xfce|lxqt|openbox|mate [INTERFACE]' >&2; exit 2
         fi
-        case $2 in xfce|lxqt|openbox) profile=$2;; *) echo 'Profiles: xfce, lxqt, openbox' >&2; exit 2;; esac
+        case $2 in xfce|lxqt|openbox|mate) profile=$2;; *) echo 'Profiles: xfce, lxqt, openbox, mate' >&2; exit 2;; esac
         if [ "$(id -u)" != 0 ]; then echo 'Run this as root on the installed system' >&2; exit 1; fi
         self=$(readlink -f "$0"); media=${self%/*}
         if [ ! -f "$media/install-local.py" ] || [ ! -d "$media/../apks" ]; then
@@ -34,6 +34,7 @@ case ${1-} in
         case $profile in
             xfce) if ! apk info -e xfce4-session >/dev/null 2>&1; then setup-desktop xfce; fi;;
             lxqt) if ! apk info -e lxqt-session >/dev/null 2>&1; then setup-desktop lxqt; fi;;
+            mate) if ! apk info -e mate-session-manager >/dev/null 2>&1; then setup-desktop mate; fi;;
             openbox) echo 'Openbox Lite: installed by the next step';;
         esac
         echo '== 4 of 4: desktop setup'

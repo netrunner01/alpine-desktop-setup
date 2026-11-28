@@ -25,6 +25,12 @@ profile_desktop() {
             ;;
         *) echo 'DESKTOP_IDENTITY must be TEST_ONLY, UNOFFICIAL or PRODUCTION' >&2; return 1;;
     esac
+    # The project's own version, read by the build from the signed entry file.
+    # File name: alpine-desktop[-LABEL]-<Alpine release>-v<version>-x86_64.iso
+    case ${DESKTOP_VERSION-} in
+        ''|*[!0-9.]*|.*|*.) echo 'DESKTOP_VERSION must be the project version, such as 2.0' >&2; return 1;;
+    esac
+    output_filename="$image_name-${RELEASE:?Alpine release tag required}-v$DESKTOP_VERSION-x86_64.iso"
     arch="x86_64"
     kernel_cmdline="$kernel_cmdline console=ttyS0,115200"
     syslinux_serial="0 115200"

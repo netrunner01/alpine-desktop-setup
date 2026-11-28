@@ -22,17 +22,29 @@ class BuilderTests(unittest.TestCase):
     @unittest.skipIf(os.name == 'nt', 'requires POSIX shell')
     def test_image_name_follows_the_build_label(self):
         probe = 'profile_standard() { :; }; . "$1"; profile_desktop && echo "$image_name|$title"'
+        files = 'profile_standard() { :; }; . "$1"; profile_desktop && echo "$output_filename"'
         names = 'profile_standard() { :; }; . "$1"; profile_desktop && echo "alpine-$profile_abbrev|$hostname"'
         def volume(**env):
             return subprocess.run(['sh', '-c', names, 'sh', str(ROOT / 'iso/mkimg.desktop.sh')], capture_output=True, text=True,
-                                  env=dict(PATH=os.environ['PATH'], SOURCE_DATE_EPOCH='1794009600', **env)).stdout.strip()
+                                  env=dict(PATH=os.environ['PATH'], SOURCE_DATE_EPOCH='1794009600', DESKTOP_VERSION='2.0', RELEASE='3.24.4', **env)).stdout.strip()
         # The volume label starts with alpine-<abbreviation>; only a release drops "test".
         self.assertEqual(volume(), 'alpine-desktop-test|alpine-desktop-test')
         self.assertEqual(volume(DESKTOP_IDENTITY='UNOFFICIAL'), 'alpine-desktop-test|alpine-desktop-test')
         self.assertEqual(volume(DESKTOP_IDENTITY='PRODUCTION'), 'alpine-desktop|alpine-desktop')
         def profile(**env):
             return subprocess.run(['sh', '-c', probe, 'sh', str(ROOT / 'iso/mkimg.desktop.sh')], capture_output=True, text=True,
-                                  env=dict(PATH=os.environ['PATH'], SOURCE_DATE_EPOCH='1794009600', **env))
+                                  env=dict(PATH=os.environ['PATH'], SOURCE_DATE_EPOCH='1794009600', DESKTOP_VERSION='2.0', RELEASE='3.24.4', **env))
+        def file_name(**env):
+            return subprocess.run(['sh', '-c', files, 'sh', str(ROOT / 'iso/mkimg.desktop.sh')], capture_output=True, text=True,
+                                  env=dict(PATH=os.environ['PATH'], SOURCE_DATE_EPOCH='1794009600', RELEASE='3.24.4', **env))
+        # The file name carries Alpine's release and the project's version.
+        self.assertEqual(file_name(DESKTOP_VERSION='2.0').stdout.strip(), 'alpine-desktop-TEST_ONLY-3.24.4-v2.0-x86_64.iso')
+        self.assertEqual(file_name(DESKTOP_VERSION='2.0', DESKTOP_IDENTITY='UNOFFICIAL').stdout.strip(), 'alpine-desktop-UNOFFICIAL-3.24.4-v2.0-x86_64.iso')
+        self.assertEqual(file_name(DESKTOP_VERSION='2.1.3', DESKTOP_IDENTITY='PRODUCTION').stdout.strip(), 'alpine-desktop-3.24.4-v2.1.3-x86_64.iso')
+        for bad in ({}, dict(DESKTOP_VERSION=''), dict(DESKTOP_VERSION='2.0-rc1'), dict(DESKTOP_VERSION='.5'), dict(DESKTOP_VERSION='2.')):
+            refused = file_name(**bad)
+            self.assertEqual(refused.stdout, '', bad)
+            self.assertIn('DESKTOP_VERSION must be the project version', refused.stderr)
         self.assertEqual(profile().stdout.strip(), 'alpine-desktop-TEST_ONLY|Alpine Desktop Setup TEST_ONLY')
         self.assertEqual(profile(DESKTOP_IDENTITY='UNOFFICIAL').stdout.strip(), 'alpine-desktop-UNOFFICIAL|Alpine Desktop Setup UNOFFICIAL')
         # A published release carries no label in its file name or title.
@@ -57,6 +69,8 @@ class BuilderTests(unittest.TestCase):
         self.assertEqual(greeting(), 'Alpine Desktop Setup TEST_ONLY — not a production release.')
         self.assertEqual(greeting(DESKTOP_IDENTITY='UNOFFICIAL'), 'Alpine Desktop Setup UNOFFICIAL — not a production release.')
         self.assertEqual(greeting(DESKTOP_IDENTITY='PRODUCTION'), 'Alpine Desktop Setup')
+        self.assertEqual(greeting(DESKTOP_IDENTITY='PRODUCTION', DESKTOP_VERSION='2.0'), 'Alpine Desktop Setup 2.0')
+        self.assertEqual(greeting(DESKTOP_VERSION='2.0'), 'Alpine Desktop Setup 2.0 TEST_ONLY — not a production release.')
 
     def test_native_overlay_lookup_has_matching_relative_file(self):
         profile = (ROOT / 'iso/mkimg.desktop.sh').read_text()

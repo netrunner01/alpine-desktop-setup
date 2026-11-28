@@ -11,7 +11,9 @@ installer appears. Tab moves between fields, Enter is Next, Alt+T switches
 between the dark and light look.
 
 It asks for keyboard layout and time zone, checks the network, then asks which
-disk to erase, a user name and password, and a desktop.
+disk to erase, a user name and password, and a desktop. Openbox Lite, LXQt and
+XFCE are meant for older computers with little RAM; MATE is meant for more
+capable ones.
 
 - The only disk action is erasing a whole disk. You confirm by typing its name,
   such as `/dev/sda`. The installation medium, disks in use and disks under
@@ -44,7 +46,7 @@ place, log in as root, then:
 ```sh
 mkdir -p /media/cdrom
 mount -o ro /dev/sr0 /media/cdrom
-sh /media/cdrom/desktop/desktop-media.sh setup openbox   # or xfce, lxqt
+sh /media/cdrom/desktop/desktop-media.sh setup openbox   # or xfce, lxqt, mate
 ```
 
 Add the interface name at the end if it is not found, for example

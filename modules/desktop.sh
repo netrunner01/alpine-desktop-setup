@@ -1,5 +1,5 @@
 #!/bin/sh
-# Small coordinator for LXQt and Openbox Lite. Native modules retain ownership of package/configuration work.
+# Small coordinator for LXQt, Openbox Lite and MATE. Native modules retain ownership of package/configuration work.
 set -u
 export LC_ALL=C
 SELF=$(readlink -f "$0"); DIR=${SELF%/*}
@@ -7,6 +7,7 @@ PROFILE=${1-}; shift
 case $PROFILE in
     lxqt) SESSION_PACKAGE=lxqt-session;;
     openbox) SESSION_PACKAGE=openbox;;
+    mate) SESSION_PACKAGE=mate-session-manager;;
     *) echo 'FAIL: unsupported or unqualified desktop profile' >&2; exit 2;;
 esac
 ACTION=${1:-inspect}; IFACE=${2:-$(ip -4 route show default | awk '{for(i=1;i<=NF;i++) if($i=="dev") print $(i+1)}' | sort -u)}
@@ -34,6 +35,68 @@ configure_lxqt_session() {
     echo 'PASS: additive LXQt login entry ready; native entry retained'
     echo 'UNVERIFIED: select LXQt (completed) at the next graphical login'
 }
+mate_browser_content() {
+    echo '# Installed by Alpine Desktop Setup: Firefox opens web links in MATE.'
+    echo '# A choice made in Preferred Applications is stored per user and wins.'
+    echo '[Default Applications]'
+    for mime in text/html application/xhtml+xml x-scheme-handler/http x-scheme-handler/https; do
+        echo "$mime=firefox.desktop"
+    done
+}
+configure_mate_browser() {
+    # Alpine's MATE has no default web browser recorded (seen 2026-11-26).
+    # The desktop-specific list is read only in MATE sessions and only as a
+    # fallback, so no account's own files are written. Never fatal.
+    list=/etc/xdg/mate-mimeapps.list
+    if [ -L /etc/xdg ] || [ -L "$list" ] || { [ -e "$list" ] && ! mate_browser_content | cmp -s - "$list"; }; then
+        echo 'UNVERIFIED: custom MATE default applications kept; default browser not set'; return 0
+    fi
+    if [ ! -e "$list" ]; then
+        (umask 022; mkdir -p /etc/xdg && set -C && mate_browser_content > "$list") || return 1
+    fi
+    echo 'PASS: Firefox is the default web browser for MATE sessions'
+}
+mate_xrdb_content() {
+    echo '# Installed by Alpine Desktop Setup. MATE publishes X resources that hold'
+    echo '# placeholder words such as BACKGROUND where colors belong. Nothing on Alpine'
+    echo '# replaces them, and Tk programs, "Software and updates" among them, then'
+    echo '# refuse to start. A setting made by a user still wins over this default.'
+    echo '[org.mate.SettingsDaemon.plugins.xrdb]'
+    echo 'active=false'
+}
+configure_mate_xrdb() {
+    # Seen 2026-11-27 on hardware and in a guest: unknown color name "BACKGROUND".
+    # Only the default changes; no account's own settings are written.
+    schemas=/usr/share/glib-2.0/schemas
+    override=$schemas/90_alpine-desktop-mate.gschema.override
+    if [ -L "$schemas" ] || [ -L "$override" ] || { [ -e "$override" ] && ! mate_xrdb_content | cmp -s - "$override"; }; then
+        echo 'UNVERIFIED: custom MATE settings default kept; Tk programs such as Software and updates may not start'; return 0
+    fi
+    if [ ! -e "$override" ]; then
+        (umask 022; set -C; mate_xrdb_content > "$override") || return 1
+    fi
+    if [ ! -e "$schemas/gschemas.compiled" ] || [ -n "$(find "$override" -newer "$schemas/gschemas.compiled")" ]; then
+        # Setup runs with a private file-creation mask; every user must be able
+        # to read the compiled settings or no desktop setting works at all.
+        (umask 022; glib-compile-schemas "$schemas") || { echo 'FAIL: could not compile the desktop settings defaults'; return 1; }
+    fi
+    echo 'PASS: MATE no longer publishes placeholder X resources; Tk programs can start'
+}
+configure_mate_session() {
+    # Alpine's "setup-desktop mate" installs neither the elogind daemon nor a
+    # runlevel entry for it. Session checks, storage authorization and the
+    # desktop's power actions all depend on it. The storage step that follows
+    # installs polkit with elogind session tracking, as for the other profiles.
+    if ! apk info -e elogind >/dev/null 2>&1; then
+        timeout 300 apk add elogind || { echo 'FAIL: APK transaction failed; correct repository access and rerun'; return 1; }
+    fi
+    if ! rc-update show default | grep -qw elogind; then
+        rc-update add elogind default || return 1
+    fi
+    echo 'PASS: elogind ready; native MATE session and LightDM retained'
+    configure_mate_browser || return 1
+    configure_mate_xrdb
+}
 graphical() {
     [ "$(id -u)" != 0 ] && [ -n "${XDG_SESSION_ID-}" ] || return 1
     if [ -z "${DBUS_SESSION_BUS_ADDRESS-}" ]; then
@@ -45,6 +108,7 @@ graphical() {
     case $PROFILE in
         lxqt) [ "${XDG_CURRENT_DESKTOP-}" = LXQt ] || return 1; session_service=sddm;;
         openbox) case ${DESKTOP_SESSION-} in openbox|openbox-lite) ;; *) return 1;; esac; session_service=lightdm;;
+        mate) [ "${XDG_CURRENT_DESKTOP-}" = MATE ] || return 1; session_service=lightdm;;
     esac
     context=$(timeout 10 loginctl show-session "$XDG_SESSION_ID") || return 1
     printf '%s\n' "$context" | grep -qx "User=$(id -u)" &&
@@ -138,15 +202,18 @@ case $ACTION in
         ;;
     configure)
         # Root setup installs the Openbox baseline itself; Alpine has no
-        # setup-desktop profile for it. LXQt still needs "setup-desktop lxqt".
+        # setup-desktop profile for it. LXQt and MATE still need "setup-desktop".
         if [ "$PROFILE" = openbox ] && [ "$(id -u)" = 0 ]; then
             base_platform || { echo 'UNVERIFIED: requires Alpine v3.24 x86_64'; exit 42; }
         else
             platform || { echo "UNVERIFIED: requires native Alpine v3.24 x86_64 $PROFILE baseline"; exit 42; }
         fi
         if [ "$(id -u)" = 0 ]; then
-            if [ "$PROFILE" = openbox ]; then module openbox system
-            else step 'LXQt login entry' configure_lxqt_session; fi
+            case $PROFILE in
+                openbox) module openbox system;;
+                mate) step 'MATE session services' configure_mate_session;;
+                *) step 'LXQt login entry' configure_lxqt_session;;
+            esac
             step network sh "$DIR/network.sh" stage "$IFACE"
             module audio configure
             step storage sh "$DIR/storage.sh" configure --profile "$PROFILE"

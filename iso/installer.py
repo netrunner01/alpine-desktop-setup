@@ -25,7 +25,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-PROFILES = {'xfce': 'XFCE', 'lxqt': 'LXQt', 'openbox': 'Openbox Lite'}
+PROFILES = {'xfce': 'XFCE', 'lxqt': 'LXQt', 'openbox': 'Openbox Lite', 'mate': 'MATE'}
 REPOSITORIES = ('https://dl-cdn.alpinelinux.org/alpine/v3.24/main',
                 'https://dl-cdn.alpinelinux.org/alpine/v3.24/community')
 MINIMUM_DISK_BYTES = 8 * 1024 ** 3
@@ -77,6 +77,16 @@ def build_identity(directory=DISTRIBUTION):
         return 'TEST_ONLY'
     found = re.search(r"^IDENTITY = '([A-Z_]+)'  # RELEASE_IDENTITY$", text, re.MULTILINE)
     return found.group(1) if found and found.group(1) in BUILD_NOTES else 'TEST_ONLY'
+
+
+def build_version(directory=DISTRIBUTION):
+    """The project's version from the same signed entry file; '' when it cannot be read."""
+    try:
+        text = (directory / 'bootstrap.py').read_text(encoding='utf-8')
+    except OSError:
+        return ''
+    found = re.search(r"^VERSION = '([0-9]+(?:\.[0-9]+){1,2})'  # PROJECT_VERSION$", text, re.MULTILINE)
+    return found.group(1) if found else ''
 
 
 class Refused(ValueError):
@@ -138,7 +148,7 @@ def check_config(config):
         raise Refused('Invalid installation choices.')
     profile = config.get('profile')
     if profile not in PROFILES:
-        raise Refused('Choose one of the three desktops.')
+        raise Refused('Choose one of the desktops.')
     disk = config.get('disk')
     if not isinstance(disk, str) or not re.fullmatch(r'/dev/[a-z][a-z0-9]{1,14}', disk):
         raise Refused('Choose the disk to install to.')
@@ -272,7 +282,7 @@ def firstboot_script(profile, interface, wifi=False):
     check_interface(interface)
     hint = ('Check that the Wi-Fi network is in range, then restart the computer.' if wifi
             else 'Check the network cable, then restart the computer.')
-    native = {'xfce': 'xfce4-session', 'lxqt': 'lxqt-session'}.get(profile, '')
+    native = {'xfce': 'xfce4-session', 'lxqt': 'lxqt-session', 'mate': 'mate-session-manager'}.get(profile, '')
     return '''#!/bin/sh
 # Installed by the Alpine Desktop Setup installer. Runs once, at the first
 # start of the new system, then removes itself. It runs the same documented
@@ -745,6 +755,7 @@ DESKTOP_NOTES = {
     'xfce': 'XFCE: a complete, familiar desktop with Firefox. A good default.',
     'lxqt': 'LXQt: a complete desktop that uses a little less memory, with Firefox.',
     'openbox': 'Openbox Lite: the lightest choice, for 2 GiB machines. Right-click menu, panel, Firefox browser.',
+    'mate': 'MATE: a fuller traditional desktop for more capable computers, with Firefox.',
 }
 PAGES = ('welcome', 'network', 'disk', 'account', 'desktop', 'summary', 'progress')
 
@@ -801,6 +812,7 @@ class Wizard:
         self.finished = None  # None while running, True/False afterwards
         self.messages = []
         self.identity = build_identity()
+        self.version = build_version()
         root.title('Alpine Desktop Setup: installation' +
                    (' (%s)' % self.identity if BUILD_NOTES[self.identity] else ''))
         self.values = {name: tk.StringVar(root, value=default) for name, default in (
@@ -991,6 +1003,8 @@ class Wizard:
                   'same disk, cancel and use Alpine\'s text installer (setup-alpine) instead.')
         if BUILD_NOTES[self.identity]:
             self.text(BUILD_NOTES[self.identity])
+        if self.version:
+            self.text('Alpine Desktop Setup version ' + self.version + '.')
         self.field('Keyboard layout', 'keymap', values=KEYMAPS, focus=True)
         self.field('Time zone', 'timezone', values=TIMEZONES)
         self.text('Press Tab to move between fields and Enter for Next.')
@@ -1240,11 +1254,11 @@ class Wizard:
             button.pack(anchor='w', pady=6)
             first = first or button
         first.focus_set()
-        self.text('You can only choose one here. All three use the same installer and updates.')
+        self.text('You can only choose one here. XFCE, LXQt and Openbox Lite are meant for older computers with little memory.')
 
     def leave_desktop(self):
         if self.values['profile'].get() not in PROFILES:
-            return 'Choose one of the three desktops.'
+            return 'Choose one of the desktops.'
 
     def show_summary(self):
         self.title.configure(text='Ready to install')
