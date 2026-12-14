@@ -15,7 +15,12 @@ case $ACTION in inspect|configure|verify) ;; *) echo "Usage: setup-$PROFILE.sh i
 case $IFACE in ''|*[!a-zA-Z0-9_.-]*|lo|-*) echo 'UNVERIFIED: specify one interface' >&2; exit 42;; esac
 base_platform() {
     case $(cat /etc/alpine-release 2>/dev/null) in 3.24.*) ;; *) return 1;; esac
-    [ "$(apk --print-arch)" = x86_64 ]
+    # The 32-bit edition offers LXQt only.
+    case $(apk --print-arch) in
+        x86_64) ;;
+        x86) [ "$PROFILE" = lxqt ];;
+        *) return 1;;
+    esac
 }
 platform() {
     base_platform && apk info -e "$SESSION_PACKAGE" >/dev/null 2>&1
@@ -253,7 +258,7 @@ case $ACTION in
         probe route 'ip -4 route' sh -c 'ip -4 route show default dev "$1" | grep -q via' sh "$IFACE"
         probe numeric_tcp 'nc 1.1.1.1 443' timeout 10 nc -z -w 8 1.1.1.1 443
         probe dns 'nslookup Alpine CDN' timeout 15 nslookup dl-cdn.alpinelinux.org
-        probe https 'certificate-verified wget HTTPS' timeout 30 wget -q -O /dev/null https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/APKINDEX.tar.gz
+        probe https 'certificate-verified wget HTTPS' timeout 30 wget -q -O /dev/null "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/$(apk --print-arch)/APKINDEX.tar.gz"
         probe storage 'storage verify with native profile' sh "$DIR/storage.sh" verify --profile "$PROFILE"
         probe memory 'memory verify; runtime and boot registration only' sh "$DIR/memory.sh" verify
         if graphical; then

@@ -27,6 +27,8 @@ class IsoProfileTests(unittest.TestCase):
             self.assertIn(required,setup)
         for forbidden in ('--allow-untrusted','http','| sh','activate'):self.assertNotIn(forbidden,setup)
         if os.name=='nt':return
+        # 32-bit x86 spike: other desktops stop before any package is installed.
+        self.assertLess(setup.index('only the lxqt profile'),setup.index('apk --no-network'))
         for arguments,code in ((['setup'],2),(['setup','gnome'],2),(['setup','xfce','eth0','extra'],2)):
             p=subprocess.run(['sh',str(root/'iso/desktop-media.sh')]+arguments,capture_output=True,text=True,timeout=10)
             self.assertEqual(p.returncode,code,p.stderr)

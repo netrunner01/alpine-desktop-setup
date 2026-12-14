@@ -1,4 +1,4 @@
-Alpine Desktop Setup 2.0 for Alpine v3.24 x86_64. A test or unofficial build says so on the installer's first screen.
+Alpine Desktop Setup 3.0.0 for Alpine v3.24, x86_64 or x86 (32-bit, LXQt only). A test or unofficial build says so on the installer's first screen.
 Authenticate the initial ISO through a trusted distribution channel before use.
 
 1. Install Alpine with its own installer. You choose the disk; nothing here does.
@@ -15,7 +15,8 @@ Authenticate the initial ISO through a trusted distribution channel before use.
 
 3. Run one command, naming the desktop you want: xfce, lxqt, openbox or mate.
    XFCE, LXQt and Openbox Lite are meant for older computers with little
-   memory; MATE is meant for more capable ones.
+   memory; MATE is meant for more capable ones. The 32-bit medium has lxqt
+   only.
 
    sh /media/cdrom/desktop/desktop-media.sh setup openbox
 

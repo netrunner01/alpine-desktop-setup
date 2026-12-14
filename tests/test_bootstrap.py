@@ -34,6 +34,30 @@ class BootstrapTests(unittest.TestCase):
         for release,arch in [('3.23.1','x86_64'),('edge','x86_64'),('3.24.0_rc1','x86_64'),('3.24.1','aarch64')]:
             with self.assertRaises(ValueError):b.check_platform(release,arch)
         b.check_platform('3.24.3','x86_64')
+        b.check_platform('3.24.3','x86')
+    def test_a_release_names_one_architecture_and_its_bundle_must_agree(self):
+        # 32-bit x86 spike: the signed descriptor and the bundle both carry the architecture.
+        self.assertEqual(b.parse_descriptor(self.descriptor(architecture='x86'))['architecture'],'x86')
+        good=self.archive()
+        for architecture,accepted in (('x86_64',True),('x86',False)):
+            d=b.parse_descriptor(self.descriptor(architecture=architecture,size=len(good),sha256=hashlib.sha256(good).hexdigest()))
+            if accepted:b.inspect_archive(good,d)
+            else:
+                with self.assertRaises(ValueError):b.inspect_archive(good,d)
+        root=Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            directory=Path(directory);manifest=source_manifest(root)
+            made=assemble(root,directory/'x86','test-1',manifest,'x86')
+            self.assertEqual(made['architecture'],'x86')
+            self.assertEqual(assemble(root,directory/'default','test-1',manifest)['architecture'],'x86_64')
+            self.assertNotEqual(made['sha256'],b.parse_descriptor((directory/'default/release.json').read_bytes())['sha256'])
+            members=b.inspect_archive((directory/'x86/desktop.tar').read_bytes(),made)
+            self.assertEqual(members['RELEASE'],b'v3.24\nx86\ntest-1\n')
+    def test_a_release_for_another_architecture_is_refused_before_its_bundle_is_read(self):
+        source=(Path(__file__).resolve().parents[1]/'bootstrap.py').read_text()
+        check=source.index("if descriptor['architecture']!=arch:raise ValueError")
+        self.assertLess(source.index('descriptor=verify(work)'),check)
+        self.assertLess(check,source.index("payload=read_regular(args.offline/'desktop.tar'"))
     def test_reproducible_source_bound_assembly(self):
         root=Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as directory:

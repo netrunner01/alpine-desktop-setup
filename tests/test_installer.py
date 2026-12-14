@@ -102,6 +102,20 @@ class ThemeTests(unittest.TestCase):
 
 
 class ChoiceTests(unittest.TestCase):
+    def test_a_32_bit_medium_offers_only_lxqt(self):
+        for machine in ('i686', 'i586'):
+            self.assertEqual(installer.offered_profiles(machine), ('lxqt',))
+        for machine in ('x86_64', 'AMD64'):
+            self.assertEqual(installer.offered_profiles(machine), tuple(installer.PROFILES))
+        self.assertIn(installer.offered_profiles()[0], installer.PROFILES)
+
+    def test_the_desktop_page_says_why_a_32_bit_medium_lists_one_desktop(self):
+        note = installer.desktop_note(installer.offered_profiles('i686'))
+        self.assertEqual(note, 'This is the 32-bit edition. LXQt is the only desktop available in 32-bit mode.')
+        for absent in ('XFCE', 'Openbox', 'choose one'):
+            self.assertNotIn(absent, note)
+        self.assertIn('You can only choose one here.', installer.desktop_note(installer.offered_profiles('x86_64')))
+
     def test_complete_choices_are_accepted_and_root_defaults_to_the_user_password(self):
         clean = installer.check_config(GOOD)
         self.assertEqual(clean['root_password'], SECRET)

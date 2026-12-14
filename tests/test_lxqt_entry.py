@@ -4,7 +4,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 @unittest.skipIf(os.name=='nt','POSIX shell fixture')
 class LXQtEntryTests(unittest.TestCase):
-    def run_entry(self,action='configure',uid='0',failure='',session=False,desktop='LXQt',native_bus=False,custom_entry=False):
+    def run_entry(self,action='configure',uid='0',failure='',session=False,desktop='LXQt',native_bus=False,custom_entry=False,arch='x86_64',profile='lxqt'):
         with tempfile.TemporaryDirectory() as tmp:
             d=Path(tmp);(d/'modules').mkdir();(d/'bin').mkdir()
             self.assertTrue((ROOT/'setup-lxqt.sh').exists(),'LXQt entry point missing')
@@ -19,7 +19,7 @@ class LXQtEntryTests(unittest.TestCase):
             (d/'release').write_text('3.24.4\n')
             for name in ['network','audio','storage','memory','software']:
                 (d/'modules'/f'{name}.sh').write_text('echo "'+name+' $*" >> "$CALLS"\n'+('exit 42' if name==failure else 'exit 0'))
-            mocks={'id':'echo '+uid,'ip':'echo "default via 10.0.2.2 dev eth0"','apk':'if [ "$1" = --print-arch ]; then echo x86_64; fi','loginctl':'exit 1','nc':'exit 0','wget':'exit 0','nslookup':'exit 0','nmcli':'echo "100 (connected)"','pgrep':'exit 1'}
+            mocks={'id':'echo '+uid,'ip':'echo "default via 10.0.2.2 dev eth0"','apk':'if [ "$1" = --print-arch ]; then echo '+arch+'; fi','loginctl':'exit 1','nc':'exit 0','wget':'exit 0','nslookup':'exit 0','nmcli':'echo "100 (connected)"','pgrep':'exit 1'}
             for name,body in mocks.items():
                 p=d/'bin'/name;p.write_text('#!/bin/sh\n'+body+'\n');p.chmod(0o755)
             env={**os.environ,'PATH':str(d/'bin')+':'+os.environ['PATH'],'CALLS':str(d/'calls'),'HOME':str(d)}
@@ -34,13 +34,26 @@ class LXQtEntryTests(unittest.TestCase):
                 with socket.socket(socket.AF_UNIX) as bus:bus.bind(str(runtime/'bus'))
                 (d/'bin'/'stat').write_text('#!/bin/sh\nif [ "$2" = "%u:%a" ]; then echo 1001:700; else echo 1001; fi\n')
                 (d/'bin'/'stat').chmod(0o755)
-            r=subprocess.run(['sh',str(d/'setup-lxqt.sh'),action,'eth0'],env=env,text=True,capture_output=True,timeout=10)
+            command=['sh',str(d/'setup-lxqt.sh')] if profile=='lxqt' else ['sh',str(d/'modules/desktop.sh'),profile]
+            r=subprocess.run(command+[action,'eth0'],env=env,text=True,capture_output=True,timeout=10)
             self.assertEqual(native.read_text(),'native entry preserved\n')
             if custom_entry:self.assertEqual((d/'xsessions/lxqt-completed.desktop').read_text(),'custom entry\n')
             return r,(d/'calls').read_text().splitlines() if (d/'calls').exists() else []
     def test_root_stages_and_uses_native_storage_profile(self):
         r,calls=self.run_entry();self.assertEqual(r.returncode,42,r.stderr)
         self.assertEqual(calls,['network stage eth0','audio configure','storage configure --profile lxqt','memory configure','software configure'])
+    def test_32_bit_x86_runs_the_same_steps_for_lxqt(self):
+        r,calls=self.run_entry(arch='x86');self.assertEqual(r.returncode,42,r.stderr)
+        self.assertEqual(calls,['network stage eth0','audio configure','storage configure --profile lxqt','memory configure','software configure'])
+    def test_32_bit_x86_refuses_every_other_desktop_before_changes(self):
+        for profile in ('openbox','mate'):
+            with self.subTest(profile=profile):
+                r,calls=self.run_entry(arch='x86',profile=profile)
+                self.assertEqual(r.returncode,42);self.assertEqual(calls,[])
+                self.assertIn('UNVERIFIED: requires',r.stdout)
+    def test_another_architecture_is_still_refused(self):
+        r,calls=self.run_entry(arch='aarch64')
+        self.assertEqual(r.returncode,42);self.assertEqual(calls,[])
     def test_native_lxqt_entry_has_graphical_bus_lifetime(self):
         path=ROOT/'modules/lxqt-completed.desktop'
         self.assertTrue(path.is_file())

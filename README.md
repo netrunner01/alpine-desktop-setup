@@ -1,9 +1,9 @@
-# Alpine Desktop Setup 2.0
+# Alpine Desktop Setup 3.0.0
 
-A graphical installer and four desktops for Alpine Linux 3.24 (x86_64). Boot
-the ISO, answer a few questions and get a working desktop: network icon, sound,
-removable media, memory compression (zram), Firefox and a "Software and
-updates" window.
+A graphical installer and four desktops for Alpine Linux 3.24 (x86_64; a
+32-bit ISO has LXQt only). Boot the ISO, answer a few questions and get a
+working desktop: network icon, sound, removable media, memory compression
+(zram), Firefox and a "Software and updates" window.
 
 It is a thin layer over Alpine's own `setup-alpine`, `setup-desktop` and `apk`.
 It has no partitioning code and never replaces settings it does not own. I made
@@ -16,26 +16,31 @@ it to keep old, low-RAM hardware in use instead of in landfill.
 
 ## Desktops
 
-| Profile | Intended for | Idle RAM | Login screen |
-|---|---|---|---|
-| `openbox` (Openbox Lite) | older, low-RAM computers | about 300 MiB | LightDM |
-| `lxqt` | older, low-RAM computers | about 375 MiB | SDDM |
-| `xfce` | older, low-RAM computers | about 425 MiB | LightDM |
-| `mate` | more capable computers | about 320 MiB | LightDM |
+| Profile | Idle RAM | Login screen |
+|---|---|---|
+| `openbox` (Openbox Lite) | 180 MB | LightDM |
+| `lxqt` | 260 MB | SDDM |
+| `mate` | 300 MB | LightDM |
+| `xfce` | 350 MB | LightDM |
 
-Idle RAM is memory in use after login, measured in virtual machines. All four
-come with Firefox. MATE is new in 2.0: tested in virtual machines with 2 and
-4 GiB RAM (UEFI only), with limited testing on real hardware.
+Idle RAM is htop after login in a 2 GB VirtualBox guest, software rendering
+included; real hardware may use less. All four come with Firefox.
 
-KDE Plasma, GNOME and Sway were considered and left out. Each has known,
-documented upstream problems on Alpine 3.24 that this project cannot fix:
+KDE Plasma, GNOME and Sway were considered and left out. On Alpine 3.24
 Plasma's login screen fails intermittently (Alpine aports issues 18168 and
-18372), GNOME increasingly depends on systemd, which Alpine does not use, and
-Alpine's Sway setup has no login screen.
+18372) and GNOME increasingly depends on systemd, which Alpine does not use.
+Sway would need its own login screen and menus, out of scope for now.
+
+## 32-bit
+
+A second ISO (`x86_32`): LXQt only, BIOS boot. A modern JavaScript browser
+needs 2 GB of RAM and a CPU with SSE2 (Pentium 4, Pentium M, Atom, Athlon 64
+or newer); on older CPUs the desktop works but Firefox does not start. LXQt
+idles at 200 MB there. 32-bit UEFI is untested.
 
 ## Screenshots
 
-Taken with version 1.0; version 2.0 adds MATE to the list of desktops.
+Taken with version 1.0; MATE and the 32-bit ISO came later.
 
 | | |
 |---|---|
@@ -46,12 +51,13 @@ Taken with version 1.0; version 2.0 adds MATE to the list of desktops.
 
 ## Download
 
-Get the ISO from
+Get an ISO from
 [Releases](https://github.com/netrunner01/alpine-desktop-setup/releases) and
 compare its SHA-256 with the one the release lists:
 
 ```sh
-sha256sum alpine-desktop-3.24.4-v2.0-x86_64.iso
+sha256sum alpine-desktop-3.24.4-v3.0.0-x86_64.iso
+sha256sum alpine-desktop-3.24.4-v3.0.0-x86_32.iso   # 32-bit
 ```
 
 The setup files on a released ISO are signed with this minisign public key:
@@ -60,9 +66,8 @@ The setup files on a released ISO are signed with this minisign public key:
 RWTm2Oj1I9RnHv6ZT3Ltx1ofQ5OnZWttC6jEgknopyP3ITZhbe5sZMjd
 ```
 
-Openbox Lite, LXQt and XFCE were tested in QEMU/KVM guests with 2 and 4 GiB
-RAM, UEFI and BIOS, with limited testing on real hardware. Secure Boot is
-untested. Back up first.
+Tested in QEMU/KVM and VirtualBox guests with 2 GB of RAM, with limited
+testing on real hardware. Secure Boot is untested. Back up first.
 
 ## Install
 
@@ -90,7 +95,7 @@ the one command to run at the computer's own console.
 
 ## Build an ISO
 
-On Alpine 3.24 x86_64, as an ordinary user:
+On Alpine 3.24 (x86_64, or x86 for the 32-bit ISO), as an ordinary user:
 
 ```sh
 sh build/make-iso.sh out
@@ -114,5 +119,6 @@ python3 -m unittest tests.test_network_module -v      # one test file
 
 Changes per version: [CHANGELOG.md](CHANGELOG.md).
 
-Personal project, published as is; do not expect frequent updates. If you need
-a fix, fork it. MIT, see [LICENSE](LICENSE).
+Personal project, published as is. Found a problem? Please open an
+[issue](https://github.com/netrunner01/alpine-desktop-setup/issues); I may be
+slow to reply. MIT, see [LICENSE](LICENSE).

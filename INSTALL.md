@@ -4,6 +4,9 @@ Back up first: the installer can erase the disk you select. A network
 connection is required; desktop packages come from Alpine's signed
 repositories.
 
+The 32-bit ISO boots in BIOS mode and has LXQt only (`setup lxqt` in a text
+install).
+
 ## Graphical installer
 
 Boot the ISO from the BIOS or UEFI boot menu. After about a minute the

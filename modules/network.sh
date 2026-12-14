@@ -12,7 +12,7 @@ BASE=/var/lib/alpine-desktop/network
 GUARD=/etc/NetworkManager/conf.d/90-alpine-desktop-ownership.conf
 INTERFACES=/etc/network/interfaces
 HOST=dl-cdn.alpinelinux.org
-URL=https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/APKINDEX.tar.gz
+URL=https://dl-cdn.alpinelinux.org/alpine/v3.24/main/$(apk --print-arch 2>/dev/null || echo x86_64)/APKINDEX.tar.gz
 say() { printf '%s: %s\n' "$1" "$2"; }
 fail() { say FAIL "$*"; exit 1; }
 defer() { say UNVERIFIED "$*; no interface handoff performed"; exit 42; }

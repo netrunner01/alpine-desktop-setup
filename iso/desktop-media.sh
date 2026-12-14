@@ -19,6 +19,10 @@ case ${1-} in
             echo 'Usage: desktop-media setup xfce|lxqt|openbox|mate [INTERFACE]' >&2; exit 2
         fi
         case $2 in xfce|lxqt|openbox|mate) profile=$2;; *) echo 'Profiles: xfce, lxqt, openbox, mate' >&2; exit 2;; esac
+        # The 32-bit edition has LXQt only: stop before any package is installed.
+        if [ "$(apk --print-arch)" = x86 ] && [ "$profile" != lxqt ]; then
+            echo 'On 32-bit x86 only the lxqt profile is available' >&2; exit 2
+        fi
         if [ "$(id -u)" != 0 ]; then echo 'Run this as root on the installed system' >&2; exit 1; fi
         self=$(readlink -f "$0"); media=${self%/*}
         if [ ! -f "$media/install-local.py" ] || [ ! -d "$media/../apks" ]; then

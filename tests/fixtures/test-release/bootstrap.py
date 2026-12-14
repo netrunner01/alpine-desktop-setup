@@ -22,7 +22,9 @@ from urllib.parse import urlsplit
 
 PUBLIC_KEY = 'RWRcedujWiUbF/iQpOflJ2owm9rdIGYSfqsQIoUj1lz0XpFzZj2jM8SI'  # RELEASE_KEY
 IDENTITY = 'TEST_ONLY'  # RELEASE_IDENTITY
-VERSION = '2.0'  # PROJECT_VERSION
+VERSION = '3.0.0'  # PROJECT_VERSION
+# A release is made for one of these; main() refuses one made for another machine.
+ARCHITECTURES = ('x86_64','x86')
 FILES = ('setup-xfce.sh','setup-lxqt.sh','setup-openbox.sh','setup-mate.sh',
          'modules/audio.sh','modules/desktop.sh','modules/memory.sh',
          'modules/network.sh','modules/network-interfaces.awk','modules/storage.sh',
@@ -48,14 +50,14 @@ def parse_descriptor(raw):
     except (UnicodeError,json.JSONDecodeError) as exc:raise ValueError('Malformed descriptor') from exc
     expected={'format','branch','architecture','release','bundle','sha256','size','entry'}
     if not isinstance(d,dict) or set(d)!=expected or canonical(d)!=raw:raise ValueError('Noncanonical descriptor')
-    if (d['format'],d['branch'],d['architecture'],d['bundle'],d['entry']) != ('alpine-desktop-1','v3.24','x86_64','desktop.tar','setup-{profile}.sh'):raise ValueError('Unsupported release compatibility')
+    if (d['format'],d['branch'],d['bundle'],d['entry']) != ('alpine-desktop-1','v3.24','desktop.tar','setup-{profile}.sh') or d['architecture'] not in ARCHITECTURES:raise ValueError('Unsupported release compatibility')
     if not isinstance(d['release'],str) or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9.-]{0,63}',d['release']):raise ValueError('Invalid release identity')
     if not isinstance(d['sha256'],str) or not re.fullmatch('[a-f0-9]{64}',d['sha256']):raise ValueError('Invalid SHA256')
     if type(d['size']) is not int or not 1024<=d['size']<=LIMIT:raise ValueError('Invalid bundle length')
     return d
 
 def check_platform(release,arch):
-    if not re.fullmatch(r'3\.24\.[0-9]+',release) or arch!='x86_64':raise ValueError('Requires Alpine v3.24 stable x86_64')
+    if not re.fullmatch(r'3\.24\.[0-9]+',release) or arch not in ARCHITECTURES:raise ValueError('Requires Alpine v3.24 stable x86_64 or x86')
 
 def read_regular(path,limit):
     fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
@@ -86,7 +88,7 @@ def inspect_archive(raw,descriptor):
     except (tarfile.TarError,EOFError) as exc:raise ValueError('Malformed archive') from exc
     if set(members)!=set(FILES+('RELEASE',)):raise ValueError('Incomplete archive inventory')
     if len(raw)-offset<1024 or any(raw[offset:]):raise ValueError('Invalid archive trailer')
-    if members['RELEASE']!=f"v3.24\nx86_64\n{descriptor['release']}\n".encode():raise ValueError('Bundle identity mismatch')
+    if members['RELEASE']!=f"v3.24\n{descriptor['architecture']}\n{descriptor['release']}\n".encode():raise ValueError('Bundle identity mismatch')
     return members
 
 def emit(stage,**fields):
@@ -176,6 +178,7 @@ def main():
             data=read_regular(args.offline/name,limit) if args.offline else download(args.url.rstrip('/')+'/'+name,work/name,limit)
             (work/name).write_bytes(data)
         descriptor=verify(work)
+        if descriptor['architecture']!=arch:raise ValueError('This release was made for '+descriptor['architecture']+', not '+arch)
         payload=read_regular(args.offline/'desktop.tar',descriptor['size']) if args.offline else download(args.url.rstrip('/')+'/desktop.tar',work/'desktop.tar',descriptor['size'])
         if len(payload)!=descriptor['size'] or hashlib.sha256(payload).hexdigest()!=descriptor['sha256']:raise ValueError('Bundle size/SHA256 mismatch')
         emit('payload',status='PASS',sha256=descriptor['sha256'],size=len(payload),source='offline' if args.offline else 'online')

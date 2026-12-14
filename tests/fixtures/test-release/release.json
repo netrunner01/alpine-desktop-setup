@@ -1,1 +1,1 @@
-{"architecture":"x86_64","branch":"v3.24","bundle":"desktop.tar","entry":"setup-{profile}.sh","format":"alpine-desktop-1","release":"current-20261127-2","sha256":"4a16ba7f5d82032184cae113f3a7c0727db2dd4fb62f680042c9968f02a4ece6","size":153600}
+{"architecture":"x86_64","branch":"v3.24","bundle":"desktop.tar","entry":"setup-{profile}.sh","format":"alpine-desktop-1","release":"current-20261205-1","sha256":"d7a8c303003bece3175c38e7e646f10b54bf827acad6b4b882961592926faa93","size":153600}

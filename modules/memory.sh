@@ -114,7 +114,7 @@ disk_policy() {
 }
 platform() {
     case $(cat /etc/alpine-release 2>/dev/null) in 3.24.*) ;; *) defer 'requires Alpine v3.24';; esac
-    [ "$(apk --print-arch)" = x86_64 ] || defer 'requires x86_64'
+    case $(apk --print-arch) in x86_64|x86) ;; *) defer 'requires x86_64 or x86';; esac
     awk '!/^#/ && NF && $0 !~ /^https:\/\/[^ ]+\/v3\.24\/(main|community)\/?$/ {bad=1} END {exit bad}' /etc/apk/repositories || defer 'unsupported repositories'
 }
 custom_policy() {

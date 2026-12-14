@@ -4,6 +4,7 @@
 #   sh build/make-iso.sh [OUTPUT_FOLDER]
 #
 # Run as an ordinary user on Alpine 3.24 x86_64 (a machine, VM or container).
+# On 32-bit x86 Alpine it builds the 32-bit ISO, which offers LXQt only.
 # The ISO is labeled UNOFFICIAL and signed with your own key: a new one is
 # made in OUTPUT_FOLDER/keys unless SIGNING_KEY and SIGNING_PUBKEY name an
 # existing passwordless minisign key pair. Packages come from Alpine's
@@ -23,7 +24,8 @@ case $(cat /etc/alpine-release 2>/dev/null) in
     *) fail 'this needs Alpine Linux 3.24';;
 esac
 version=$(cat /etc/alpine-release)
-[ "$(apk --print-arch)" = x86_64 ] || fail 'this needs an x86_64 machine'
+arch=$(apk --print-arch)
+case $arch in x86_64|x86) ;; *) fail 'this needs an x86_64 or x86 machine';; esac
 
 packages='abuild alpine-conf fakeroot syslinux xorriso squashfs-tools mtools grub grub-efi python3 minisign openssl'
 missing=
@@ -59,7 +61,7 @@ fi
 # 2. Pack the setup files, sign them, and check the result.
 release=unofficial-$(date -u +%Y%m%d%H%M)
 (cd "$root" && python3 -m build.release make --source "$root" --output "$input/distribution" \
-    --release "$release" --identity UNOFFICIAL --public-key "$public" --secret-key "$secret") ||
+    --release "$release" --identity UNOFFICIAL --architecture "$arch" --public-key "$public" --secret-key "$secret") ||
     fail 'the setup files could not be signed and checked'
 for name in desktop-media.sh recon.py install-local.py README.txt; do
     cp "$root/iso/$name" "$input/distribution/$name"
@@ -95,7 +97,7 @@ export TMPDIR="$work/tmp"
 SOURCE_DATE_EPOCH=$(date +%s)
 export SOURCE_DATE_EPOCH
 cd "$input"
-sh "$scripts/mkimage.sh" --tag "$version" --arch x86_64 --profile desktop \
+sh "$scripts/mkimage.sh" --tag "$version" --arch "$arch" --profile desktop \
     --outdir "$out" --workdir "$work/mkimage" --checksum \
     --repository https://dl-cdn.alpinelinux.org/alpine/v3.24/main \
     --repository https://dl-cdn.alpinelinux.org/alpine/v3.24/community

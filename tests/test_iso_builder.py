@@ -41,6 +41,8 @@ class BuilderTests(unittest.TestCase):
         self.assertEqual(file_name(DESKTOP_VERSION='2.0').stdout.strip(), 'alpine-desktop-TEST_ONLY-3.24.4-v2.0-x86_64.iso')
         self.assertEqual(file_name(DESKTOP_VERSION='2.0', DESKTOP_IDENTITY='UNOFFICIAL').stdout.strip(), 'alpine-desktop-UNOFFICIAL-3.24.4-v2.0-x86_64.iso')
         self.assertEqual(file_name(DESKTOP_VERSION='2.1.3', DESKTOP_IDENTITY='PRODUCTION').stdout.strip(), 'alpine-desktop-3.24.4-v2.1.3-x86_64.iso')
+        # mkimage names the architecture it is building; 32-bit x86 is written x86_32.
+        self.assertEqual(file_name(DESKTOP_VERSION='2.0', DESKTOP_IDENTITY='UNOFFICIAL', ARCH='x86').stdout.strip(), 'alpine-desktop-UNOFFICIAL-3.24.4-v2.0-x86_32.iso')
         for bad in ({}, dict(DESKTOP_VERSION=''), dict(DESKTOP_VERSION='2.0-rc1'), dict(DESKTOP_VERSION='.5'), dict(DESKTOP_VERSION='2.')):
             refused = file_name(**bad)
             self.assertEqual(refused.stdout, '', bad)

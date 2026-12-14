@@ -19,6 +19,7 @@ restarts once into the graphical login.
 import argparse
 import json
 import os
+import platform
 import re
 import shlex
 import subprocess
@@ -140,6 +141,19 @@ def check_wifi_name(name):
     if not isinstance(name, str) or not 1 <= len(name) <= 64 or any(ord(char) < 32 or ord(char) == 127 for char in name):
         raise Refused('Choose a Wi-Fi network from the list.')
     return name
+
+
+def offered_profiles(machine=None):
+    """The desktops this medium offers. The 32-bit edition has LXQt only."""
+    machine = platform.machine() if machine is None else machine
+    return ('lxqt',) if re.fullmatch(r'i[3-6]86', machine) else tuple(PROFILES)
+
+
+def desktop_note(profiles):
+    """The line under the list on the "Choose a desktop" page."""
+    if tuple(profiles) == ('lxqt',):
+        return 'This is the 32-bit edition. LXQt is the only desktop available in 32-bit mode.'
+    return 'You can only choose one here. XFCE, LXQt and Openbox Lite are meant for older computers with little memory.'
 
 
 def check_config(config):
@@ -813,12 +827,13 @@ class Wizard:
         self.messages = []
         self.identity = build_identity()
         self.version = build_version()
+        self.profiles = offered_profiles()
         root.title('Alpine Desktop Setup: installation' +
                    (' (%s)' % self.identity if BUILD_NOTES[self.identity] else ''))
         self.values = {name: tk.StringVar(root, value=default) for name, default in (
             ('keymap', 'us'), ('timezone', 'UTC'), ('disk', ''), ('erase_confirmation', ''),
             ('hostname', 'alpine-desktop'), ('username', ''), ('password', ''), ('password_again', ''),
-            ('root_password', ''), ('root_password_again', ''), ('profile', 'xfce'), ('wifi_password', ''))}
+            ('root_password', ''), ('root_password_again', ''), ('profile', self.profiles[0]), ('wifi_password', ''))}
         self.separate_root = tk.BooleanVar(root, value=False)
         self.show_wifi_password = tk.BooleanVar(root, value=False)
         beside, above = page_margins(root.winfo_screenwidth(), root.winfo_screenheight())
@@ -1249,15 +1264,15 @@ class Wizard:
     def show_desktop(self):
         self.title.configure(text='Choose a desktop')
         first = None
-        for profile in PROFILES:
+        for profile in self.profiles:
             button = self.ttk.Radiobutton(self.body, text=DESKTOP_NOTES[profile], value=profile, variable=self.values['profile'])
             button.pack(anchor='w', pady=6)
             first = first or button
         first.focus_set()
-        self.text('You can only choose one here. XFCE, LXQt and Openbox Lite are meant for older computers with little memory.')
+        self.text(desktop_note(self.profiles))
 
     def leave_desktop(self):
-        if self.values['profile'].get() not in PROFILES:
+        if self.values['profile'].get() not in self.profiles:
             return 'Choose one of the desktops.'
 
     def show_summary(self):

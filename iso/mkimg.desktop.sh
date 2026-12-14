@@ -26,12 +26,15 @@ profile_desktop() {
         *) echo 'DESKTOP_IDENTITY must be TEST_ONLY, UNOFFICIAL or PRODUCTION' >&2; return 1;;
     esac
     # The project's own version, read by the build from the signed entry file.
-    # File name: alpine-desktop[-LABEL]-<Alpine release>-v<version>-x86_64.iso
+    # File name: alpine-desktop[-LABEL]-<Alpine release>-v<version>-<architecture>.iso
+    # mkimage sets ARCH to the one it is building. Alpine calls 32-bit "x86";
+    # the file name says x86_32 so it cannot be mistaken for x86_64.
+    case ${ARCH:-x86_64} in x86) file_arch=x86_32;; *) file_arch=${ARCH:-x86_64};; esac
     case ${DESKTOP_VERSION-} in
         ''|*[!0-9.]*|.*|*.) echo 'DESKTOP_VERSION must be the project version, such as 2.0' >&2; return 1;;
     esac
-    output_filename="$image_name-${RELEASE:?Alpine release tag required}-v$DESKTOP_VERSION-x86_64.iso"
-    arch="x86_64"
+    output_filename="$image_name-${RELEASE:?Alpine release tag required}-v$DESKTOP_VERSION-$file_arch.iso"
+    arch="x86_64 x86"
     kernel_cmdline="$kernel_cmdline console=ttyS0,115200"
     syslinux_serial="0 115200"
     apks="$apks python3 minisign curl ca-certificates pciutils usbutils util-linux"

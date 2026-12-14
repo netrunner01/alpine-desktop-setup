@@ -148,6 +148,15 @@ class MakeIsoTests(unittest.TestCase):
         self.refused(self.run_script(str(self.out)), 'Alpine Linux 3.24')
         self.assertFalse(self.out.exists())
 
+    def test_a_32_bit_machine_builds_a_32_bit_release(self):
+        self.stub('apk', '#!/bin/sh\necho x86\n')
+        run = self.run_script(str(self.out))
+        self.assertEqual(run.returncode, 0, run.stderr)
+        arguments = (self.record / 'arguments').read_text().split('\n')
+        self.assertEqual(arguments[arguments.index('--arch') + 1], 'x86')
+        release = json.loads((self.out / 'work/input/distribution/release.json').read_text())
+        self.assertEqual(release['architecture'], 'x86')
+
     def test_another_architecture_is_refused(self):
         self.stub('apk', '#!/bin/sh\necho aarch64\n')
         self.refused(self.run_script(str(self.out)), 'x86_64')

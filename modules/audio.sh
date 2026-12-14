@@ -101,7 +101,7 @@ services() {
 }
 configure_packages() {
     case $(cat /etc/alpine-release 2>/dev/null) in 3.24.*) ;; *) defer 'requires Alpine v3.24';; esac
-    [ "$(apk --print-arch)" = x86_64 ] || defer 'only x86_64 qualified'
+    case $(apk --print-arch) in x86_64|x86) ;; *) defer 'only x86_64 and x86 are supported';; esac
     awk '!/^[[:space:]]*(#|$)/ { if ($0 !~ /^https:\/\/[^ ]+\/v3\.24\/(main|community)\/?$/) bad=1; n++ } END {exit bad || !n}' \
         /etc/apk/repositories || defer 'requires HTTPS v3.24 repositories only'
     competition
