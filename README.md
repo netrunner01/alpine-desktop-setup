@@ -14,6 +14,12 @@ it to keep old, low-RAM hardware in use instead of in landfill.
 > and set video playback to 720p or lower. Without both, the browser may glitch
 > or crash.
 
+> [!WARNING]
+> **32-bit ISO:** tested mostly in virtual machines, barely on real hardware.
+> If something fails, please open an
+> [issue](https://github.com/netrunner01/alpine-desktop-setup/issues) with the
+> computer's model, CPU, RAM, graphics chip and what you saw.
+
 ## Desktops
 
 | Profile | Idle RAM | Login screen |
