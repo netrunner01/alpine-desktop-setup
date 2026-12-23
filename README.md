@@ -16,10 +16,9 @@ it to keep old, low-RAM hardware in use instead of in landfill.
 > or crash.
 
 > [!WARNING]
-> **32-bit ISO:** tested mostly in virtual machines, barely on real hardware.
-> If something fails, please open an
-> [issue](https://github.com/netrunner01/alpine-desktop-setup/issues) with the
-> computer's model, CPU, RAM, graphics chip and what you saw.
+> With the addition of a second architecture and another desktop environment, I can no longer manually test every combination. I now rely on automated testing in QEMU. Some problems may go undetected.
+>
+> If you encounter a problem, please [open an issue](https://github.com/netrunner01/alpine-desktop-setup/issues/new). Include the release version, architecture, desktop environment, hardware specifications or virtual machine settings, steps to reproduce the problem, and any relevant screenshots or error messages. Thank you.
 
 ## Desktops
 
