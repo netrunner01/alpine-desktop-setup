@@ -1,0 +1,147 @@
+<?xml version="1.0"?>
+<!-- Installed by Alpine Desktop Setup: JWM Ultralight for every user.
+     A user's own ~/.jwmrc replaces this file. -->
+<JWM>
+    <StartupCommand>/usr/local/libexec/alpine-desktop-jwm-autostart</StartupCommand>
+
+    <RootMenu onroot="3" height="24">
+        <Program label="Web browser (Firefox)" icon="firefox">firefox</Program>
+        <Program label="Files" icon="system-file-manager">pcmanfm</Program>
+        <Program label="Terminal" icon="utilities-terminal">lxterminal</Program>
+        <Dynamic label="Applications" icon="applications-other">exec:/usr/local/bin/alpine-desktop-appmenu --jwm</Dynamic>
+        <Separator/>
+        <Menu label="Settings" icon="preferences-desktop">
+            <Program label="Appearance, icons and fonts" icon="preferences-desktop-theme">xfce4-appearance-settings</Program>
+            <Program label="Display" icon="video-display">xfce4-display-settings</Program>
+            <Program label="Plain desktop background" icon="preferences-desktop-wallpaper">alpine-desktop-wallpaper --plain</Program>
+            <Program label="Mouse and cursor theme" icon="input-mouse">xfce4-mouse-settings</Program>
+            <Program label="Keyboard" icon="input-keyboard">xfce4-keyboard-settings</Program>
+            <Program label="Network connections" icon="network-wired">nm-connection-editor</Program>
+            <Program label="Sound" icon="audio-volume-high">pavucontrol</Program>
+            <Program label="Power management" icon="battery">xfce4-power-manager-settings</Program>
+        </Menu>
+        <Program label="Software and updates" icon="system-software-install">alpine-desktop-software</Program>
+        <Program label="Update system (in a terminal)" icon="system-software-update">lxterminal -t "Update system" -e alpine-desktop-update</Program>
+        <Separator/>
+        <Exit label="Log out" icon="system-log-out" confirm="true"/>
+        <Exit label="Restart computer" icon="view-refresh" confirm="true">loginctl reboot</Exit>
+        <Exit label="Shut down computer" icon="system-shutdown" confirm="true">loginctl poweroff</Exit>
+    </RootMenu>
+
+    <!-- Opened only by the panel's Shut down button. -->
+    <RootMenu onroot="q" height="24">
+        <Exit label="Log out" icon="system-log-out" confirm="true"/>
+        <Exit label="Restart computer" icon="view-refresh" confirm="true">loginctl reboot</Exit>
+        <Exit label="Shut down computer" icon="system-shutdown" confirm="true">loginctl poweroff</Exit>
+    </RootMenu>
+
+    <Tray x="0" y="-1" height="30" autohide="off">
+        <TrayButton label="Menu" icon="applications-other" popup="Programs and settings">root:3</TrayButton>
+        <Spacer width="4"/>
+        <TrayButton label="Files" icon="system-file-manager" popup="Files">exec:pcmanfm</TrayButton>
+        <Spacer width="6"/>
+        <TaskList maxwidth="240"/>
+        <Dock/>
+        <Spacer width="4"/>
+        <!-- An icon like its neighbor, the network icon; the name is in the tooltip. -->
+        <TrayButton icon="audio-volume-high" popup="Sound volume">exec:pavucontrol</TrayButton>
+        <Spacer width="6"/>
+        <Clock format="%a %b %e  %H:%M"/>
+        <Spacer width="6"/>
+        <TrayButton label="Shut down" icon="system-shutdown" popup="Log out, restart or shut down">root:q</TrayButton>
+    </Tray>
+
+    <!-- The sound window opens narrower than its five tabs; it may still be resized. -->
+    <Group>
+        <Class>pavucontrol</Class>
+        <Option>width:680</Option>
+    </Group>
+
+    <WindowStyle decorations="flat">
+        <Font>DejaVu Sans-10</Font>
+        <Width>4</Width>
+        <Height>26</Height>
+        <Corner>3</Corner>
+        <Foreground>#E8E8E8</Foreground>
+        <Background>#5A6470</Background>
+        <Outline>#3A4048</Outline>
+        <Opacity>1.0</Opacity>
+        <Active>
+            <Foreground>#FFFFFF</Foreground>
+            <Background>#2B5B7B</Background>
+            <Outline>#1E4058</Outline>
+            <Opacity>1.0</Opacity>
+        </Active>
+    </WindowStyle>
+    <TrayStyle decorations="flat">
+        <Font>DejaVu Sans-10</Font>
+        <Background>#2F3439</Background>
+        <Foreground>#FFFFFF</Foreground>
+        <Outline>#1E2226</Outline>
+        <Opacity>1.0</Opacity>
+    </TrayStyle>
+    <TaskListStyle list="desktop" group="false">
+        <Font>DejaVu Sans-10</Font>
+        <Foreground>#E8E8E8</Foreground>
+        <Background>#3E454C</Background>
+        <Active>
+            <Foreground>#FFFFFF</Foreground>
+            <Background>#2B5B7B</Background>
+        </Active>
+    </TaskListStyle>
+    <MenuStyle decorations="flat">
+        <Font>DejaVu Sans-10</Font>
+        <Foreground>#222222</Foreground>
+        <Background>#F4F4F4</Background>
+        <Outline>#9A9A9A</Outline>
+        <Active>
+            <Foreground>#FFFFFF</Foreground>
+            <Background>#2B5B7B</Background>
+        </Active>
+        <Opacity>1.0</Opacity>
+    </MenuStyle>
+    <PopupStyle delay="600">
+        <Font>DejaVu Sans-10</Font>
+        <Foreground>#222222</Foreground>
+        <Background>#FFFFE8</Background>
+        <Outline>#9A9A9A</Outline>
+    </PopupStyle>
+
+    <IconPath>/usr/share/icons/mate/24x24/actions</IconPath>
+    <IconPath>/usr/share/icons/mate/24x24/apps</IconPath>
+    <IconPath>/usr/share/icons/mate/24x24/categories</IconPath>
+    <IconPath>/usr/share/icons/mate/24x24/devices</IconPath>
+    <IconPath>/usr/share/icons/mate/24x24/places</IconPath>
+    <IconPath>/usr/share/icons/mate/24x24/status</IconPath>
+    <IconPath>/usr/share/icons/hicolor/48x48/apps</IconPath>
+    <IconPath>/usr/share/icons/hicolor/128x128/apps</IconPath>
+    <IconPath>/usr/share/icons/hicolor/scalable/apps</IconPath>
+    <IconPath>/usr/share/pixmaps</IconPath>
+
+    <!-- No Background here: the login startup paints it. A background set by
+         JWM belongs to JWM, and a program that replaces it closes its owner,
+         which ended the whole session (seen in J4). -->
+    <Desktops width="1" height="1"/>
+    <FocusModel>click</FocusModel>
+    <SnapMode distance="10">border</SnapMode>
+    <MoveMode>opaque</MoveMode>
+    <ResizeMode>opaque</ResizeMode>
+    <DoubleClickSpeed>400</DoubleClickSpeed>
+
+    <!-- Menu navigation: JWM has only the bindings listed here. -->
+    <Key key="Up">up</Key>
+    <Key key="Down">down</Key>
+    <Key key="Right">right</Key>
+    <Key key="Left">left</Key>
+    <Key key="Return">select</Key>
+    <Key key="Escape">escape</Key>
+
+    <Key mask="CA" key="t">exec:lxterminal</Key>
+    <Key mask="4" key="e">exec:pcmanfm</Key>
+    <Key mask="A" key="F1">root:3</Key>
+    <Key mask="A" key="Tab">next</Key>
+    <Key mask="A" key="F4">close</Key>
+    <Key key="XF86AudioRaiseVolume">exec:wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+</Key>
+    <Key key="XF86AudioLowerVolume">exec:wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-</Key>
+    <Key key="XF86AudioMute">exec:wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle</Key>
+</JWM>

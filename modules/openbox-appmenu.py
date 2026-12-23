@@ -6,6 +6,9 @@ program as a "pipe menu": each time the Applications entry is opened, Openbox
 runs it and shows what it prints. It reads the standard application entries
 (.desktop files) that packages install, so a program appears as soon as it is
 installed and goes away when it is removed. It only reads; it changes nothing.
+
+With --jwm it prints the same menu for JWM Ultralight, whose system.jwmrc runs
+it as a Dynamic menu, again each time the menu is opened.
 """
 import os
 import re
@@ -27,6 +30,12 @@ ORDER = ('Accessories', 'Development', 'Education', 'Games', 'Graphics', 'Intern
 # Parts of the desktop that are already running. Starting the panel a second
 # time shows nothing new, so its entry only looks broken.
 ALREADY_RUNNING = ('tint2.desktop',)
+# JWM Ultralight only. Desktop icons are off there, so their settings page does
+# nothing visible; the others are in the main menu already, under plainer names.
+# "Settings" would repeat the main menu's own Settings.
+JWM_HIDDEN = ('pcmanfm-desktop-pref.desktop', 'firefox.desktop', 'pcmanfm.desktop', 'lxterminal.desktop',
+              'nm-connection-editor.desktop', 'org.pulseaudio.pavucontrol.desktop', 'alpine-desktop-software.desktop')
+JWM_LABELS = {'Settings': 'Preferences'}
 FIELD_CODE =re.compile(r'%[a-zA-Z]')
 
 
@@ -58,16 +67,16 @@ def group(categories):
     return 'Other'
 
 
-def entry(keys):
+def entry(keys, desktop='Openbox'):
     """(group, name, command) for an entry that belongs in the menu, else None."""
     if keys.get('Type', 'Application') != 'Application':
         return None
     if keys.get('NoDisplay', '').lower() == 'true' or keys.get('Hidden', '').lower() == 'true':
         return None
     # Entries made for one other desktop only, such as its own settings pages.
-    if 'OnlyShowIn' in keys and 'Openbox' not in keys['OnlyShowIn'].split(';'):
+    if 'OnlyShowIn' in keys and desktop not in keys['OnlyShowIn'].split(';'):
         return None
-    if 'Openbox' in keys.get('NotShowIn', '').split(';'):
+    if desktop in keys.get('NotShowIn', '').split(';'):
         return None
     name = keys.get('Name', '')
     line = command(keys.get('Exec', ''), keys.get('Terminal', '').lower() == 'true')
@@ -76,8 +85,11 @@ def entry(keys):
     return group(keys.get('Categories', '')), name, line
 
 
-def collect(directories=DIRECTORIES):
-    """Entries by group, each sorted by name. Unreadable files are skipped."""
+def collect(directories=DIRECTORIES, desktop='Openbox', hidden=ALREADY_RUNNING, icons=False):
+    """Entries by group, each sorted by name. Unreadable files are skipped.
+
+    With icons, each entry also carries the name of its icon ('' if none).
+    """
     found = {}
     for directory in directories:
         try:
@@ -85,13 +97,16 @@ def collect(directories=DIRECTORIES):
         except OSError:
             continue
         for name in names:
-            if not name.endswith('.desktop') or name in ALREADY_RUNNING:
+            if not name.endswith('.desktop') or name in hidden:
                 continue
             try:
                 with open(os.path.join(directory, name), encoding='utf-8', errors='replace') as handle:
-                    found[name] = entry(parse(handle.read()))
+                    keys = parse(handle.read())
             except OSError:
                 continue
+            found[name] = entry(keys, desktop)
+            if icons and found[name]:
+                found[name] += (keys.get('Icon', ''),)
     groups = {}
     for item in found.values():
         if item:
@@ -120,5 +135,25 @@ def render(groups):
     return '\n'.join(lines) + '\n'
 
 
+def render_jwm(groups):
+    # JWM uses no underscore shortcuts; its Program text is a shell command.
+    lines = ['<?xml version="1.0"?>', '<JWM>']
+    for name in ORDER:
+        if name not in groups:
+            continue
+        lines.append('  <Menu label=%s>' % quoteattr(JWM_LABELS.get(name, name)))
+        for title, line, *icon in groups[name]:
+            picture = ' icon=%s' % quoteattr(icon[0]) if icon and icon[0] else ''
+            lines.append('    <Program label=%s%s>%s</Program>' % (quoteattr(title), picture, escape(line)))
+        lines.append('  </Menu>')
+    if len(lines) == 2:
+        lines.append('  <Program label="No applications found">true</Program>')
+    lines.append('</JWM>')
+    return '\n'.join(lines) + '\n'
+
+
 if __name__ == '__main__':
-    sys.stdout.write(render(collect()))
+    if sys.argv[1:] == ['--jwm']:
+        sys.stdout.write(render_jwm(collect(desktop='JWM', hidden=JWM_HIDDEN, icons=True)))
+    else:
+        sys.stdout.write(render(collect()))

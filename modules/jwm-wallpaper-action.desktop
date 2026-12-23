@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Action
+Name=Set as desktop background
+Icon=preferences-desktop-wallpaper
+Profiles=picture;
+
+[X-Action-Profile picture]
+MimeTypes=image/jpeg;image/png;
+SelectionCount==1
+Exec=/usr/local/bin/alpine-desktop-wallpaper %f

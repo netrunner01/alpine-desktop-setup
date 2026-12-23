@@ -52,7 +52,7 @@ def split_package(text):
     return match.group(1), match.group(2)
 
 
-def parse_search(output, limit=200):
+def parse_search(output, limit=200, *, term=""):
     """Lines of 'apk search -v -d TERM': 'name-version - description'."""
     found, seen = [], set()
     for line in output.splitlines():
@@ -63,10 +63,15 @@ def parse_search(output, limit=200):
         if not NAME.fullmatch(name) or name in seen or SUBPACKAGE.search(name):
             continue
         seen.add(name)
-        found.append(dict(name=name, version=version, description=description.strip()))
-        if len(found) >= limit:
+        item = dict(name=name, version=version, description=description.strip())
+        # The GUI selects the first row. An exact name outranks description matches.
+        if name == term:
+            found.insert(0, item)
+        elif len(found) < limit:
+            found.append(item)
+        if len(found) >= limit and (not term or term in seen):
             break
-    return found
+    return found[:limit]
 
 
 def parse_upgradable(output):
@@ -163,7 +168,7 @@ def search(term):
     code, output = run(['apk', 'search', '-v', '-d', '--', term], timeout=120)
     if code:
         raise Refused('Search failed: ' + output.strip()[-300:])
-    return parse_search(output)
+    return parse_search(output, term=term.lower())
 
 
 def repository_hosts(text):

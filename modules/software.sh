@@ -70,7 +70,7 @@ present() {
             *) say FAIL "$path is not readable by ordinary users"; bad=1;;
         esac
     done
-    for package in python3 python3-tkinter polkit; do
+    for package in python3 python3-tkinter polkit font-wqy-zenhei; do
         if apk info -e "$package" >/dev/null 2>&1; then say PASS "package $package"
         else say FAIL "package $package missing"; bad=1; fi
     done
@@ -81,7 +81,8 @@ configure() {
     case $(cat /etc/alpine-release 2>/dev/null) in 3.24.*) ;; *) defer 'requires Alpine v3.24';; esac
     # nano: a simple text editor on every desktop.
     # It is a convenience, so "verify" does not fail without it.
-    for package in python3 python3-tkinter polkit nano; do
+    # Shared Chinese glyph fallback. Keep each desktop's default font.
+    for package in python3 python3-tkinter polkit font-wqy-zenhei nano; do
         if ! apk info -e "$package" >/dev/null 2>&1; then
             timeout 300 apk add "$package" || { say FAIL "could not install $package; correct repository access and rerun"; return 1; }
         fi

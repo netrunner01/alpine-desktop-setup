@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN" "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<!-- Installed by Alpine Desktop Setup (JWM Ultralight) as lxde-applications.menu,
+     the name PCManFM asks for. Its "Open With..." list and Applications place
+     were empty: Alpine 3.24 has no package with this file. The group names and
+     icons are the .directory files of garcon, which xfce4-settings brings. -->
+<Menu>
+    <Name>Applications</Name>
+    <DefaultAppDirs/>
+    <DefaultDirectoryDirs/>
+    <DefaultMergeDirs/>
+    <Menu><Name>Accessories</Name><Directory>xfce-accessories.directory</Directory><Include><Category>Utility</Category></Include></Menu>
+    <Menu><Name>Development</Name><Directory>xfce-development.directory</Directory><Include><Category>Development</Category></Include></Menu>
+    <Menu><Name>Education</Name><Directory>xfce-education.directory</Directory><Include><Category>Education</Category></Include></Menu>
+    <Menu><Name>Games</Name><Directory>xfce-games.directory</Directory><Include><Category>Game</Category></Include></Menu>
+    <Menu><Name>Graphics</Name><Directory>xfce-graphics.directory</Directory><Include><Category>Graphics</Category></Include></Menu>
+    <Menu><Name>Internet</Name><Directory>xfce-network.directory</Directory><Include><Category>Network</Category></Include></Menu>
+    <Menu><Name>Multimedia</Name><Directory>xfce-multimedia.directory</Directory><Include><Category>AudioVideo</Category></Include></Menu>
+    <Menu><Name>Office</Name><Directory>xfce-office.directory</Directory><Include><Category>Office</Category></Include></Menu>
+    <Menu><Name>Preferences</Name><Directory>xfce-settings.directory</Directory><Include><Category>Settings</Category></Include></Menu>
+    <Menu><Name>System</Name><Directory>xfce-system.directory</Directory><Include><Category>System</Category></Include></Menu>
+    <Menu><Name>Other</Name><Directory>xfce-other.directory</Directory><OnlyUnallocated/><Include><All/></Include></Menu>
+</Menu>

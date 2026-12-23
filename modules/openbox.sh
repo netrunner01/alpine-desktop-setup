@@ -66,7 +66,9 @@ install_managed() {
     if [ -L "${target%/*}" ] || [ -L "$target" ] || [ -L "$record" ] || [ -L "$new" ]; then
         defer "symlinked $target"
     fi
-    mkdir -p "${target%/*}" || return 1
+    # The signed bootstrap uses umask 077. Newly created public desktop
+    # directories must be traversable by the users who run these files.
+    (umask 022; mkdir -p "${target%/*}") || return 1
     if [ -f "$4" ]; then (umask 077; cat "$4" > "$new") || return 1
     else (umask 077; "$4" > "$new") || return 1; fi
     if [ -f "$target" ] && cmp -s "$target" "$new"; then
@@ -193,8 +195,8 @@ configure_user() {
     echo 'PASS: Firefox associations and shortcut policy configured (also applied automatically at login)'
     echo 'UNVERIFIED: fresh login and functional graphical tests required'
 }
-# Dispatch
-case ${1:-inspect} in
+# Dispatch. modules/jwm.sh reads the functions above and skips this part.
+[ "${OPENBOX_FUNCTIONS_ONLY-}" = 1 ] || case ${1:-inspect} in
     system) configure_system;;
     configure) configure_user;;
     inspect) for mime in text/html application/xhtml+xml x-scheme-handler/http x-scheme-handler/https; do xdg-mime query default "$mime"; done;;

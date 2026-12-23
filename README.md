@@ -1,7 +1,8 @@
-# Alpine Desktop Setup 3.0.0
+# Alpine Desktop Setup 3.1.0
 
-A graphical installer and four desktops for Alpine Linux 3.24 (x86_64; a
-32-bit ISO has LXQt only). Boot the ISO, answer a few questions and get a
+A graphical installer for Alpine Linux 3.24. The 64-bit ISO offers five
+desktops. The 32-bit ISO offers LXQt and JWM Ultralight.
+Boot the ISO, answer a few questions and get a
 working desktop: network icon, sound, removable media, memory compression
 (zram), Firefox and a "Software and updates" window.
 
@@ -24,13 +25,15 @@ it to keep old, low-RAM hardware in use instead of in landfill.
 
 | Profile | Idle RAM | Login screen |
 |---|---|---|
+| `jwm` (JWM Ultralight) | 112 MB | LightDM |
 | `openbox` (Openbox Lite) | 180 MB | LightDM |
 | `lxqt` | 260 MB | SDDM |
 | `mate` | 300 MB | LightDM |
 | `xfce` | 350 MB | LightDM |
 
 Idle RAM is htop after login in a 2 GB VirtualBox guest, software rendering
-included; real hardware may use less. All four come with Firefox.
+included; real hardware may use less. The JWM measurement used two virtual CPUs and
+VBoxVGA. All five include Firefox. JWM uses ALSA for sound and iwd for Wi-Fi.
 
 KDE Plasma, GNOME and Sway were considered and left out. On Alpine 3.24
 Plasma's login screen fails intermittently (Alpine aports issues 18168 and
@@ -39,14 +42,15 @@ Sway would need its own login screen and menus, out of scope for now.
 
 ## 32-bit
 
-A second ISO (`x86_32`): LXQt only, BIOS boot. A modern JavaScript browser
+The 32-bit ISO (`x86_32`) offers LXQt and JWM Ultralight. Both booted
+in QEMU with BIOS and 32-bit UEFI. A modern JavaScript browser
 needs 2 GB of RAM and a CPU with SSE2 (Pentium 4, Pentium M, Atom, Athlon 64
 or newer); on older CPUs the desktop works but Firefox does not start. LXQt
-idles at 200 MB there. 32-bit UEFI is untested.
+idles at 200 MB there.
 
 ## Screenshots
 
-Taken with version 1.0; MATE and the 32-bit ISO came later.
+Taken with version 1.0; MATE, JWM and the 32-bit ISO came later.
 
 | | |
 |---|---|
@@ -62,8 +66,8 @@ Get an ISO from
 compare its SHA-256 with the one the release lists:
 
 ```sh
-sha256sum alpine-desktop-3.24.4-v3.0.0-x86_64.iso
-sha256sum alpine-desktop-3.24.4-v3.0.0-x86_32.iso   # 32-bit
+sha256sum alpine-desktop-3.24.4-v3.1.0-x86_64.iso
+sha256sum alpine-desktop-3.24.4-v3.1.0-x86_32.iso   # 32-bit
 ```
 
 The setup files on a released ISO are signed with this minisign public key:
@@ -79,7 +83,8 @@ testing on real hardware. Secure Boot is untested. Back up first.
 
 Boot the ISO. The installer asks for keyboard, time zone, network (wired or
 WPA2/WPA3 Wi-Fi), one disk to erase, a user and a desktop, then runs
-`setup-alpine`. The first start finishes the desktop and restarts once. A
+`setup-alpine`. The installer tries to eject the disc before restarting.
+Remove USB media manually. The first start finishes the desktop and restarts once. A
 network connection is required.
 
 For dual boot, encryption or a text install, see [INSTALL.md](INSTALL.md).
@@ -92,12 +97,13 @@ sh setup-xfce.sh configure eth0   # as root; then reboot and log in
 sh setup-xfce.sh verify eth0      # prints JSON
 ```
 
-`setup-lxqt.sh`, `setup-openbox.sh` and `setup-mate.sh` work the same way.
+`setup-lxqt.sh`, `setup-openbox.sh`, `setup-mate.sh` and `setup-jwm.sh` work the same way.
 Exit codes: 0 pass, 1 fail, 2 usage error, 42 deferred (custom settings kept,
 or a reboot is still owed). `configure` always ends with 42.
 
-Network hand-over to NetworkManager is never run remotely; `configure` prints
-the one command to run at the computer's own console.
+JWM keeps wired DHCP and uses iwd for Wi-Fi. For the other desktops,
+run the NetworkManager handover command printed by `configure` at the
+computer's own console.
 
 ## Build an ISO
 

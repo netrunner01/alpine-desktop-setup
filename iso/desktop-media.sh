@@ -16,12 +16,12 @@ case ${1-} in
         # It only chains the documented native steps. Alpine's installer has
         # already finished; no disk, partition or bootloader is touched here.
         if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
-            echo 'Usage: desktop-media setup xfce|lxqt|openbox|mate [INTERFACE]' >&2; exit 2
+            echo 'Usage: desktop-media setup xfce|lxqt|openbox|mate|jwm [INTERFACE]' >&2; exit 2
         fi
-        case $2 in xfce|lxqt|openbox|mate) profile=$2;; *) echo 'Profiles: xfce, lxqt, openbox, mate' >&2; exit 2;; esac
-        # The 32-bit edition has LXQt only: stop before any package is installed.
-        if [ "$(apk --print-arch)" = x86 ] && [ "$profile" != lxqt ]; then
-            echo 'On 32-bit x86 only the lxqt profile is available' >&2; exit 2
+        case $2 in xfce|lxqt|openbox|mate|jwm) profile=$2;; *) echo 'Profiles: xfce, lxqt, openbox, mate, jwm' >&2; exit 2;; esac
+        # The 32-bit edition has LXQt and JWM Ultralight: stop before any package is installed.
+        if [ "$(apk --print-arch)" = x86 ] && [ "$profile" != lxqt ] && [ "$profile" != jwm ]; then
+            echo 'On 32-bit x86 only lxqt and jwm are available' >&2; exit 2
         fi
         if [ "$(id -u)" != 0 ]; then echo 'Run this as root on the installed system' >&2; exit 1; fi
         self=$(readlink -f "$0"); media=${self%/*}
@@ -39,6 +39,7 @@ case ${1-} in
             xfce) if ! apk info -e xfce4-session >/dev/null 2>&1; then setup-desktop xfce; fi;;
             lxqt) if ! apk info -e lxqt-session >/dev/null 2>&1; then setup-desktop lxqt; fi;;
             mate) if ! apk info -e mate-session-manager >/dev/null 2>&1; then setup-desktop mate; fi;;
+            jwm) echo 'JWM Ultralight: installed by the next step';;
             openbox) echo 'Openbox Lite: installed by the next step';;
         esac
         echo '== 4 of 4: desktop setup'

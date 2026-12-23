@@ -1,4 +1,5 @@
 """The Openbox Lite Applications menu lists what is installed, as valid XML."""
+import hashlib
 import importlib.util
 import subprocess
 import sys
@@ -117,6 +118,21 @@ class AppMenuTests(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         labels = [item.get('label') for item in ET.fromstring(p.stdout).iter('item')]
         self.assertIn('Mousepad', labels)
+
+    def test_openbox_output_is_unchanged_by_the_jwm_additions(self):
+        # The digest is the output of the v3.0.0 program for these files.
+        files = {
+            'org.xfce.mousepad.desktop': MOUSEPAD,
+            'firefox.desktop': '[Desktop Entry]\nName=Firefox\nExec=firefox %u\nIcon=firefox\nCategories=Network;WebBrowser;\n',
+            'htop.desktop': '[Desktop Entry]\nName=Htop\nExec=htop\nTerminal=true\nIcon=htop\nCategories=System;Monitor;\n',
+            'pcmanfm-desktop-pref.desktop': '[Desktop Entry]\nName=Desktop Preferences\nExec=pcmanfm --desktop-pref\n'
+                                            'Icon=user-desktop\nCategories=Settings;DesktopSettings;\n',
+            'tint2.desktop': '[Desktop Entry]\nName=Tint2\nExec=tint2\nCategories=System;\n',
+            'odd.desktop': '[Desktop Entry]\nName=R&D_notes <1>\nExec=sh -c "a && b" %F\n',
+            'jwm.desktop': '[Desktop Entry]\nName=Only JWM\nExec=onlyjwm\nOnlyShowIn=JWM;\n',
+        }
+        text = appmenu.render(self.tree(files))
+        self.assertEqual(hashlib.sha256(text.encode()).hexdigest(), '5ef5705e507533b3ceab7c70da753e7ada2988cf9b269badb54103a5a80fde0f')
 
     def test_menu_file_has_the_applications_entry_after_terminal(self):
         tree = ET.parse(ROOT / 'modules/openbox-menu.xml')

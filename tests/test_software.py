@@ -89,6 +89,18 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual(software.removable(record, {'mousepad', 'alpine-base', 'busybox'}), ['mousepad', 'alpine-base'])
         self.assertEqual(software.removable('', {'busybox'}), [])
 
+    def test_exact_package_wins_even_beyond_the_display_limit(self):
+        from unittest.mock import patch
+        rows = ['faenza-icon-theme-geany-1.0-r0 - Theme for Geany']
+        rows.extend(f'other-{i}-1.0-r0 - Geany add-on' for i in range(205))
+        rows.append('geany-2.1-r0 - Editor')
+        with patch.object(software, 'run', return_value=(0, '\n'.join(rows))):
+            result = software.search('geany')
+            self.assertEqual(len(result), 200)
+            self.assertEqual(result[0]['name'], 'geany')
+            self.assertEqual(result[1]['name'], 'faenza-icon-theme-geany')
+            self.assertEqual(software.search('editor')[0]['name'], 'faenza-icon-theme-geany')
+
     def test_search_asks_apk_for_descriptions(self):
         # Regression, seen in a guest: apk 3 prints names only for "search -d", so
         # every result was discarded and nothing could be installed.

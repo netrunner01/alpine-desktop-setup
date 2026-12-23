@@ -26,7 +26,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-PROFILES = {'xfce': 'XFCE', 'lxqt': 'LXQt', 'openbox': 'Openbox Lite', 'mate': 'MATE'}
+PROFILES = {'xfce': 'XFCE', 'lxqt': 'LXQt', 'openbox': 'Openbox Lite', 'mate': 'MATE', 'jwm': 'JWM Ultralight'}
 REPOSITORIES = ('https://dl-cdn.alpinelinux.org/alpine/v3.24/main',
                 'https://dl-cdn.alpinelinux.org/alpine/v3.24/community')
 MINIMUM_DISK_BYTES = 8 * 1024 ** 3
@@ -144,16 +144,16 @@ def check_wifi_name(name):
 
 
 def offered_profiles(machine=None):
-    """The desktops this medium offers. The 32-bit edition has LXQt only."""
+    """The desktops this medium offers. The 32-bit edition has LXQt and JWM Ultralight."""
     machine = platform.machine() if machine is None else machine
-    return ('lxqt',) if re.fullmatch(r'i[3-6]86', machine) else tuple(PROFILES)
+    return ('lxqt', 'jwm') if re.fullmatch(r'i[3-6]86', machine) else tuple(PROFILES)
 
 
 def desktop_note(profiles):
     """The line under the list on the "Choose a desktop" page."""
-    if tuple(profiles) == ('lxqt',):
-        return 'This is the 32-bit edition. LXQt is the only desktop available in 32-bit mode.'
-    return 'You can only choose one here. XFCE, LXQt and Openbox Lite are meant for older computers with little memory.'
+    if tuple(profiles) == ('lxqt', 'jwm'):
+        return 'This is the 32-bit edition. Choose LXQt or JWM Ultralight.'
+    return 'You can only choose one here. XFCE, LXQt, Openbox Lite and JWM Ultralight are meant for older computers with little memory.'
 
 
 def check_config(config):
@@ -304,6 +304,7 @@ def firstboot_script(profile, interface, wifi=False):
 PROFILE={profile}
 INTERFACE={interface}
 NATIVE={native}
+WIFI={wireless}
 LOG={log}
 STATUS={status}
 SELF={self}
@@ -322,6 +323,9 @@ while [ "$waited" -lt 60 ] && ! ip -4 route show default | grep -q via; do sleep
         setup-desktop "$PROFILE" || code=$?
     fi
     if [ "$code" = 0 ]; then
+        if [ "$PROFILE" = jwm ] && [ "$WIFI" = yes ]; then
+            (umask 077; echo "$INTERFACE" > /run/jwm-installer-wifi)
+        fi
         sh /opt/alpine-desktop/desktop-media.sh offline "$PROFILE" configure "$INTERFACE"
         code=$?
     fi
@@ -345,7 +349,19 @@ if [ "$code" = 42 ]; then
     # If it declines or fails it restores what was there and the network keeps
     # working the old way.
     network='not switched on'
-    if [ -f "$ACTIVATE" ]; then
+    if [ "$PROFILE" = jwm ]; then
+        network=native
+        if [ "$WIFI" = yes ]; then
+            say 'Transferring the installer Wi-Fi connection to iwd...'
+            rc-service dbus start >> "$LOG" 2>&1
+            /usr/local/libexec/jwm-wifi "$INTERFACE" >> "$LOG" 2>&1
+            case $? in
+                0) network=iwd;;
+                1) network=restored;;
+                *) network=unverified;;
+            esac
+        fi
+    elif [ -f "$ACTIVATE" ]; then
         say 'Switching on the desktop network controls (the network pauses briefly)...'
         # NetworkManager needs the system message bus. While the computer is
         # still starting, OpenRC does not start that for it ("cannot start
@@ -355,7 +371,15 @@ if [ "$code" = 42 ]; then
         if sh "$ACTIVATE" activate "$INTERFACE" < /dev/tty1 >> "$LOG" 2>&1; then network=on; fi
     fi
     echo "$network" > "${{STATUS%/*}}/network-controls"
-    if [ "$network" = on ]; then
+    if [ "$network" = native ]; then
+        say 'Keeping wired networking and using iwd for wireless.'
+    elif [ "$network" = iwd ]; then
+        say 'Wi-Fi is connected through iwd.'
+    elif [ "$network" = restored ]; then
+        say 'iwd could not connect. The original Wi-Fi connection has been restored.'
+    elif [ "$network" = unverified ]; then
+        say 'Wi-Fi transfer could not be verified. Check networking after restart.'
+    elif [ "$network" = on ]; then
         say 'Desktop network controls are on.'
     else
         say 'Desktop network controls were not switched on; the network keeps working as before.'
@@ -374,7 +398,7 @@ else
     say '{hint}'
 fi
 '''.format(profile=profile, interface=interface, native=native, log=FIRSTBOOT_LOG,
-           status=FIRSTBOOT_STATUS, self=FIRSTBOOT, hint=hint)
+           status=FIRSTBOOT_STATUS, self=FIRSTBOOT, hint=hint, wireless="yes" if wifi else "no")
 
 
 def steps(config, media, root):
@@ -708,7 +732,75 @@ def readable_lines(output):
     return lines
 
 
-def install(config, log=print, run=subprocess.run):
+def optical_source(mounts, mountpoint):
+    """Only the optical device holding this installer, never another drive or USB."""
+    sources = [fields[0] for line in mounts.splitlines()
+               if len(fields := line.split()) >= 3 and fields[1] == str(mountpoint)]
+    if len(sources) == 1 and re.fullmatch(r'/dev/sr[0-9]+', sources[0]):
+        return sources[0]
+    return None
+
+
+def release_modules(run, log):
+    """Live eudev keeps the kernel module indexes mapped until it exits."""
+    udev = ['rc-service', '--nodeps', 'udev']
+    active = run(udev + ['status'], timeout=10).returncode == 0
+    if active:
+        run(udev + ['stop'], check=True, timeout=20)
+    try:
+        run(['rc-service', '--nodeps', 'modloop', 'stop'], check=True, timeout=20)
+    finally:
+        if active:
+            try:
+                run(udev + ['start'], check=True, timeout=20)
+            except (OSError, subprocess.SubprocessError) as error:
+                log('Live device manager could not restart. ' + str(error))
+
+
+def eject_disc(media, log, run=subprocess.run):
+    """Release a live optical disc after a successful GUI installation."""
+    import fcntl
+    import time
+    try:
+        point = media.parent
+        mounts = Path('/proc/mounts').read_text()
+        device = optical_source(mounts, point)
+        if not device:
+            return False
+        # Alpine may still have the module archive mounted from this disc.
+        for backing in Path('/sys/block').glob('loop*/loop/backing_file'):
+            if backing.read_text().strip().startswith(str(point) + '/boot/modloop-'):
+                release_modules(run, log)
+                break
+        run(['umount', str(point)], check=True, timeout=15)
+        fd = os.open(device, os.O_RDONLY | os.O_NONBLOCK)
+        try:
+            # Linux cdrom.h. A device probe can close the tray on open.
+            # Change only the live drive, until this kernel shuts down.
+            # Some ATAPI drives return a positive status instead of raising
+            # an error when the door is locked. Unlock only after unmount.
+            if fcntl.ioctl(fd, 0x5329, 0):  # CDROM_LOCKDOOR, unlock
+                log('The installation drive is locked.')
+                return False
+            fcntl.ioctl(fd, 0x5321, 1)  # CDROM_CLEAR_OPTIONS, CDO_AUTO_CLOSE
+            if fcntl.ioctl(fd, 0x5309):  # CDROMEJECT
+                log('The installation drive rejected the eject request.')
+                return False
+            time.sleep(2)
+            state = fcntl.ioctl(fd, 0x5326, 0x7fffffff)  # CDROM_DRIVE_STATUS, CDSL_CURRENT
+            if state not in (1, 2):  # CDS_NO_DISC or CDS_TRAY_OPEN
+                log('Disc removal could not be confirmed.')
+                return False
+        finally:
+            os.close(fd)
+    except (OSError, subprocess.SubprocessError) as error:
+        log('Automatic disc ejection unavailable. ' + str(error))
+        return False
+    log('Installation disc ejected.')
+    return True
+
+
+def install(config, log=print, run=subprocess.run, *, eject=False):
     """Run the whole installation. Raises Refused or RuntimeError; returns when the disk is ready."""
     config = check_config(config)
     if os.getuid() != 0:
@@ -753,8 +845,11 @@ def install(config, log=print, run=subprocess.run):
     answers.unlink()
     if config.get('wifi'):
         Path(WIFI_COPY).unlink()  # the installed system has its own root-only copy
-    log('== Alpine Linux is installed. Remove the installation medium and restart.')
+    log('== Alpine Linux is installed.')
     log('   At the first start the desktop is downloaded and set up automatically.')
+    if eject and eject_disc(media, log, run):
+        return True
+    log('Remove the installation medium before restarting.')
 
 
 # ------------------------------------------------------------------- screens
@@ -768,7 +863,8 @@ TIMEZONES = ('UTC', 'Europe/London', 'Europe/Berlin', 'Europe/Paris', 'Europe/Ma
 DESKTOP_NOTES = {
     'xfce': 'XFCE: a complete, familiar desktop with Firefox. A good default.',
     'lxqt': 'LXQt: a complete desktop that uses a little less memory, with Firefox.',
-    'openbox': 'Openbox Lite: the lightest choice, for 2 GiB machines. Right-click menu, panel, Firefox browser.',
+    'openbox': 'Openbox Lite: a light choice, for 2 GiB machines. Right-click menu, panel, Firefox browser.',
+    'jwm': 'JWM Ultralight: a small desktop with a panel, Files and Firefox.',
     'mate': 'MATE: a fuller traditional desktop for more capable computers, with Firefox.',
 }
 PAGES = ('welcome', 'network', 'disk', 'account', 'desktop', 'summary', 'progress')
@@ -1317,7 +1413,7 @@ class Wizard:
 
         def work():
             try:
-                self.run_install(self.final_config, self.queue.put)
+                self.ejected = self.run_install(self.final_config, self.queue.put) is True
                 self.queue.put(True)
             except Refused as refusal:
                 self.queue.put('Refused: ' + str(refusal))
@@ -1342,7 +1438,9 @@ class Wizard:
                     except OSError:
                         pass
                     self.status.configure(
-                        text='Alpine Linux is installed. Remove the installation medium, then choose Restart. '
+                        text=('Alpine Linux is installed. The disc was ejected. Choose Restart. '
+                              if self.ejected else
+                              'Alpine Linux is installed. Remove the installation medium, then choose Restart. ') +
                              'The desktop is set up automatically at the first start.' if item else
                              'The installation did NOT finish. The reason is the last line above. Nothing further was changed.',
                         style='Ok.TLabel' if item else 'Error.TLabel')
@@ -1384,7 +1482,8 @@ def gui():
     normal_pointer(root)
     root.geometry('{}x{}+0+0'.format(root.winfo_screenwidth(), root.winfo_screenheight()))
     Wizard(root, disks=lambda: offered_disks(read_disks(), boot_devices()), network=network_ready,
-           run_install=install, restart=lambda: subprocess.run(['reboot']), wifi=LiveWifi())
+           run_install=lambda config, log: install(config, log, eject=True),
+           restart=lambda: subprocess.run(['reboot']), wifi=LiveWifi())
     root.mainloop()
     return 0
 

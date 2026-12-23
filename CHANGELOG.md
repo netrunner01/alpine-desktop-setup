@@ -5,6 +5,14 @@ for example `alpine3.24-v3.0.0`, and its ISOs are named
 `alpine-desktop-<Alpine release>-v<version>-<architecture>.iso`, where the
 architecture is `x86_64` (64-bit) or `x86_32` (32-bit).
 
+## 3.1.0
+
+- Added JWM Ultralight on both architectures. It uses ALSA for sound,
+  iwd for Wi-Fi and PCManFM for file management.
+- The graphical installer transfers Wi-Fi settings to iwd on JWM and
+  tries to eject the installation disc before the first restart.
+- Added a Chinese fallback font to every desktop.
+
 ## 3.0.0
 
 - A second ISO for 32-bit computers, with the LXQt desktop only. It needs a

@@ -4,8 +4,8 @@ Back up first: the installer can erase the disk you select. A network
 connection is required; desktop packages come from Alpine's signed
 repositories.
 
-The 32-bit ISO boots in BIOS mode and has LXQt only (`setup lxqt` in a text
-install).
+The 32-bit ISO offers LXQt and JWM Ultralight (`setup lxqt` or `setup jwm`
+for a text install). Both were tested in QEMU with BIOS and 32-bit UEFI.
 
 ## Graphical installer
 
@@ -14,7 +14,7 @@ installer appears. Tab moves between fields, Enter is Next, Alt+T switches
 between the dark and light look.
 
 It asks for keyboard layout and time zone, checks the network, then asks which
-disk to erase, a user name and password, and a desktop. Openbox Lite, LXQt and
+disk to erase, a user name and password, and a desktop. JWM Ultralight, Openbox Lite, LXQt and
 XFCE are meant for older computers with little RAM; MATE is meant for more
 capable ones.
 
@@ -27,7 +27,8 @@ capable ones.
   not.
 - For dual boot or encryption, choose **Use the text installer instead**.
 
-After **Erase disk and install** finishes, remove the medium and restart. The
+The installer tries to eject the disc before restarting. Remove USB media
+manually. If the disc stays in the drive, remove it when prompted. The
 first start runs in text mode for several minutes while it downloads and sets
 up the desktop, then restarts into the graphical login. If it cannot finish,
 for example without a network, it says so and tries again at the next start.
@@ -49,7 +50,7 @@ place, log in as root, then:
 ```sh
 mkdir -p /media/cdrom
 mount -o ro /dev/sr0 /media/cdrom
-sh /media/cdrom/desktop/desktop-media.sh setup openbox   # or xfce, lxqt, mate
+sh /media/cdrom/desktop/desktop-media.sh setup openbox   # or xfce, lxqt, mate, jwm
 ```
 
 Add the interface name at the end if it is not found, for example
@@ -67,7 +68,10 @@ Restart and log in as your user. Openbox Lite is preselected; for LXQt pick
 
 ## Network icon and Wi-Fi after a text install
 
-The graphical installer does this by itself. After a text install, wired
+The graphical installer transfers the Wi-Fi connection automatically.
+JWM uses iwd and keeps wired DHCP. Skip the NetworkManager step on JWM.
+
+For the other desktops, after a text install, wired
 networking works but the desktop's network icon shows "disconnected" until the
 connection is handed to NetworkManager. At the computer's own keyboard, switch
 to a text console (Ctrl+Alt+F1), log in as root and run the command that setup

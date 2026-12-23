@@ -4,7 +4,7 @@
 #   sh build/make-iso.sh [OUTPUT_FOLDER]
 #
 # Run as an ordinary user on Alpine 3.24 x86_64 (a machine, VM or container).
-# On 32-bit x86 Alpine it builds the 32-bit ISO, which offers LXQt only.
+# On 32-bit x86 Alpine it builds the 32-bit ISO, which offers LXQt and JWM Ultralight.
 # The ISO is labeled UNOFFICIAL and signed with your own key: a new one is
 # made in OUTPUT_FOLDER/keys unless SIGNING_KEY and SIGNING_PUBKEY name an
 # existing passwordless minisign key pair. Packages come from Alpine's

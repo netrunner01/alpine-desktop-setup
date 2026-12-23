@@ -15,6 +15,60 @@ GOOD = dict(profile='openbox', disk='/dev/sda', erase_confirmation='/dev/sda', h
 SECRET = 'correct horse'
 
 
+class DiscTests(unittest.TestCase):
+    def test_live_device_manager_restored_even_if_modules_busy(self):
+        from unittest.mock import Mock
+        for busy in (False, True):
+            ok = subprocess.CompletedProcess([], 0)
+            run = Mock(side_effect=[ok, ok, OSError('busy') if busy else ok, ok])
+            if busy:
+                with self.assertRaises(OSError):
+                    installer.release_modules(run, self.fail)
+            else:
+                installer.release_modules(run, self.fail)
+            self.assertEqual([c.args[0] for c in run.call_args_list], [
+                ['rc-service', '--nodeps', 'udev', 'status'],
+                ['rc-service', '--nodeps', 'udev', 'stop'],
+                ['rc-service', '--nodeps', 'modloop', 'stop'],
+                ['rc-service', '--nodeps', 'udev', 'start']])
+
+    def test_only_installer_optical_device(self):
+        mounts = '/dev/sr1 /media/other iso9660 ro 0 0\n'
+        for device in ('/dev/sr0', '/dev/sr12', '/dev/sdb1', '/dev/loop0', '/dev/sr0x'):
+            with self.subTest(device=device):
+                rows = mounts + device + ' /media/live iso9660 ro 0 0\n'
+                expected = device if device in ('/dev/sr0', '/dev/sr12') else None
+                self.assertEqual(installer.optical_source(rows, '/media/live'), expected)
+                self.assertIsNone(installer.optical_source(rows + rows, '/media/live'))
+        self.assertIsNone(installer.optical_source(mounts, '/media/live'))
+
+    @unittest.skipIf(os.name == 'nt', 'Linux optical drive ioctl')
+    def test_disc_eject_and_fallback(self):
+        from unittest.mock import Mock, patch
+        media = Path('/media/live/desktop')
+        with patch.object(Path, 'read_text', return_value='/dev/sr2 /media/live iso9660 ro 0 0'), \
+             patch.object(Path, 'glob', return_value=[]), patch('os.open', return_value=9) as opened, \
+             patch('time.sleep'), patch('fcntl.ioctl') as ioctl, patch('os.close') as close:
+            ioctl.side_effect = [0, 4, 0, 2]
+            run = Mock()
+            self.assertTrue(installer.eject_disc(media, Mock(), run))
+            run.assert_called_once_with(['umount', '/media/live'], check=True, timeout=15)
+            opened.assert_called_once_with('/dev/sr2', os.O_RDONLY | os.O_NONBLOCK)
+            self.assertEqual([call.args for call in ioctl.call_args_list],
+                             [(9, 0x5329, 0), (9, 0x5321, 1), (9, 0x5309), (9, 0x5326, 0x7fffffff)])
+            close.assert_called_once_with(9)
+            ioctl.side_effect = [0, 4, 2]
+            self.assertFalse(installer.eject_disc(media, Mock(), run))
+            ioctl.side_effect = [0, 4, 0, 4]
+            self.assertFalse(installer.eject_disc(media, Mock(), run))
+            ioctl.side_effect = OSError('locked')
+            self.assertFalse(installer.eject_disc(media, Mock(), run))
+            self.assertEqual(close.call_count, 4)
+            run.side_effect = subprocess.TimeoutExpired('umount', 15)
+            self.assertFalse(installer.eject_disc(media, Mock(), run))
+            self.assertEqual(opened.call_count, 4)
+
+
 def disk(name, size_gib, children=(), **extra):
     return dict(dict(name=name, size=size_gib * 1024 ** 3, type='disk', fstype=None, mountpoint=None, ro=False,
                      model='Test Disk', tran='sata', children=list(children)), **extra)
@@ -102,16 +156,16 @@ class ThemeTests(unittest.TestCase):
 
 
 class ChoiceTests(unittest.TestCase):
-    def test_a_32_bit_medium_offers_only_lxqt(self):
+    def test_a_32_bit_medium_offers_only_lxqt_and_jwm(self):
         for machine in ('i686', 'i586'):
-            self.assertEqual(installer.offered_profiles(machine), ('lxqt',))
+            self.assertEqual(installer.offered_profiles(machine), ('lxqt', 'jwm'))
         for machine in ('x86_64', 'AMD64'):
             self.assertEqual(installer.offered_profiles(machine), tuple(installer.PROFILES))
         self.assertIn(installer.offered_profiles()[0], installer.PROFILES)
 
-    def test_the_desktop_page_says_why_a_32_bit_medium_lists_one_desktop(self):
+    def test_the_desktop_page_lists_both_32_bit_desktops(self):
         note = installer.desktop_note(installer.offered_profiles('i686'))
-        self.assertEqual(note, 'This is the 32-bit edition. LXQt is the only desktop available in 32-bit mode.')
+        self.assertEqual(note, 'This is the 32-bit edition. Choose LXQt or JWM Ultralight.')
         for absent in ('XFCE', 'Openbox', 'choose one'):
             self.assertNotIn(absent, note)
         self.assertIn('You can only choose one here.', installer.desktop_note(installer.offered_profiles('x86_64')))
@@ -271,7 +325,8 @@ class GeneratedTextTests(unittest.TestCase):
             if os.name != 'nt':
                 subprocess.run(['sh', '-n'], input=script, text=True, check=True)
         self.assertIn('setup-desktop "$PROFILE"', installer.firstboot_script('xfce', 'eth0'))
-        self.assertIn('NATIVE=\n', installer.firstboot_script('openbox', 'eth0'))
+        for profile in ('openbox', 'jwm'):
+            self.assertIn('NATIVE=\n', installer.firstboot_script(profile, 'eth0'))
         with self.assertRaises(installer.Refused):
             installer.firstboot_script('openbox', 'eth0; reboot')
 

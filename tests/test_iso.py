@@ -27,8 +27,11 @@ class IsoProfileTests(unittest.TestCase):
             self.assertIn(required,setup)
         for forbidden in ('--allow-untrusted','http','| sh','activate'):self.assertNotIn(forbidden,setup)
         if os.name=='nt':return
-        # 32-bit x86 spike: other desktops stop before any package is installed.
-        self.assertLess(setup.index('only the lxqt profile'),setup.index('apk --no-network'))
+        self.assertIn('xfce|lxqt|openbox|mate|jwm)',setup)
+        self.assertIn('[ "$profile" != lxqt ] && [ "$profile" != jwm ]',setup)
+        self.assertNotIn('setup-desktop jwm',setup)
+        # 32-bit x86: other desktops stop before any package is installed.
+        self.assertLess(setup.index('only lxqt and jwm'),setup.index('apk --no-network'))
         for arguments,code in ((['setup'],2),(['setup','gnome'],2),(['setup','xfce','eth0','extra'],2)):
             p=subprocess.run(['sh',str(root/'iso/desktop-media.sh')]+arguments,capture_output=True,text=True,timeout=10)
             self.assertEqual(p.returncode,code,p.stderr)
@@ -53,7 +56,7 @@ class IsoProfileTests(unittest.TestCase):
         code=[line for line in text.splitlines() if not line.lstrip().startswith('#') and 'tell ' not in line]
         for forbidden in ('setup-alpine','setup-disk','mkfs','wipefs','reboot','apk add'):self.assertNotIn(forbidden,'\n'.join(code))
         installer=(root/'iso/installer.py').read_text()
-        self.assertIn("PROFILES = {'xfce': 'XFCE', 'lxqt': 'LXQt', 'openbox': 'Openbox Lite', 'mate': 'MATE'}",installer)
+        self.assertIn("PROFILES = {'xfce': 'XFCE', 'lxqt': 'LXQt', 'openbox': 'Openbox Lite', 'mate': 'MATE', 'jwm': 'JWM Ultralight'}",installer)
     def test_no_desktop_in_live_world(self):
         text=(Path(__file__).resolve().parents[1]/'iso/genapkovl-desktop.sh').read_text()
         for forbidden in ('xfce4-session','lxqt-session','openbox','firefox','falkon'):self.assertNotIn(forbidden,text)

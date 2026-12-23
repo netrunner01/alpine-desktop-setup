@@ -1,6 +1,14 @@
-Alpine Desktop Setup 3.0.0 for Alpine v3.24, x86_64 or x86 (32-bit, LXQt only). A test or unofficial build says so on the installer's first screen.
+Alpine Desktop Setup 3.1.0 for Alpine v3.24, x86_64 or x86 (32-bit, LXQt and JWM Ultralight). A test or unofficial build says so on the installer's first screen.
 Authenticate the initial ISO through a trusted distribution channel before use.
 
+Graphical installer
+Choose a desktop and wait for the installation to finish. The installer
+tries to eject the disc before the first restart. Remove USB media manually.
+If the disc stays in the drive, remove it when prompted. Keep the network
+connected until the graphical login appears. JWM uses ALSA and iwd on both
+architectures. It keeps wired DHCP and transfers installer Wi-Fi to iwd.
+
+Text installation
 1. Install Alpine with its own installer. You choose the disk; nothing here does.
 
    setup-alpine
@@ -13,10 +21,10 @@ Authenticate the initial ISO through a trusted distribution channel before use.
 
    (/dev/sr0 is the usual optical drive; use your actual trusted medium.)
 
-3. Run one command, naming the desktop you want: xfce, lxqt, openbox or mate.
+3. Run one command, naming the desktop you want: xfce, lxqt, openbox, mate or jwm.
    XFCE, LXQt and Openbox Lite are meant for older computers with little
-   memory; MATE is meant for more capable ones. The 32-bit medium has lxqt
-   only.
+   memory; MATE is meant for more capable ones. The 32-bit medium offers lxqt
+   and jwm. Desktop packages need a working network connection.
 
    sh /media/cdrom/desktop/desktop-media.sh setup openbox
 
@@ -36,7 +44,9 @@ Authenticate the initial ISO through a trusted distribution channel before use.
 5. Restart the computer and log in at the graphical login screen. Sound and the
    desktop are already set up for every ordinary user; there is no per-user step.
 
-6. Optional, needed for Wi-Fi: hand networking to the desktop network icon.
+6. For JWM, use Network in the Settings menu for Wi-Fi. Skip the rest of
+   this step. For other desktops, hand networking to the desktop network
+   icon if you need Wi-Fi.
    Wired networking keeps working without this. At this computer's own keyboard
    (never over SSH), log in as root on a text console and run the command that
    step 3 printed, for example:

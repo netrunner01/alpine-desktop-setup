@@ -17,7 +17,7 @@ class LXQtEntryTests(unittest.TestCase):
             if template.exists():(d/'modules/lxqt-completed.desktop').write_bytes(template.read_bytes())
             if custom_entry:(d/'xsessions/lxqt-completed.desktop').write_text('custom entry\n')
             (d/'release').write_text('3.24.4\n')
-            for name in ['network','audio','storage','memory','software']:
+            for name in ['network','audio','storage','memory','software','jwm']:
                 (d/'modules'/f'{name}.sh').write_text('echo "'+name+' $*" >> "$CALLS"\n'+('exit 42' if name==failure else 'exit 0'))
             mocks={'id':'echo '+uid,'ip':'echo "default via 10.0.2.2 dev eth0"','apk':'if [ "$1" = --print-arch ]; then echo '+arch+'; fi','loginctl':'exit 1','nc':'exit 0','wget':'exit 0','nslookup':'exit 0','nmcli':'echo "100 (connected)"','pgrep':'exit 1'}
             for name,body in mocks.items():
@@ -51,6 +51,14 @@ class LXQtEntryTests(unittest.TestCase):
                 r,calls=self.run_entry(arch='x86',profile=profile)
                 self.assertEqual(r.returncode,42);self.assertEqual(calls,[])
                 self.assertIn('UNVERIFIED: requires',r.stdout)
+    def test_r3_jwm_uses_alsa_and_iwd_on_both_architectures(self):
+        for arch in ('x86', 'x86_64'):
+            with self.subTest(arch=arch):
+                r, calls = self.run_entry(arch=arch, profile='jwm')
+                self.assertEqual(r.returncode, 42, r.stderr)
+                self.assertEqual(calls, ['jwm system', 'storage configure --profile jwm',
+                                         'memory configure', 'software configure'])
+
     def test_another_architecture_is_still_refused(self):
         r,calls=self.run_entry(arch='aarch64')
         self.assertEqual(r.returncode,42);self.assertEqual(calls,[])

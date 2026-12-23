@@ -22,6 +22,11 @@ select_profile() {
             STORAGE_PREREQUISITES='pcmanfm polkit-gnome'
             STORAGE_INSTALL='udisks2 gvfs polkit-elogind'
             STORAGE_AGENT=polkit-gnome;;
+        jwm)
+            STORAGE_PACKAGES='udisks2 xfce-polkit gvfs pcmanfm polkit-elogind'
+            STORAGE_PREREQUISITES='pcmanfm xfce-polkit'
+            STORAGE_INSTALL='udisks2 gvfs polkit-elogind'
+            STORAGE_AGENT=xfce-polkit;;
         mate)
             STORAGE_PACKAGES='udisks2 mate-polkit gvfs caja polkit-elogind'
             STORAGE_PREREQUISITES='caja mate-polkit'
@@ -101,5 +106,5 @@ case ${1:-inspect} in
     inspect) packages; say UNVERIFIED 'service and user operations require verify and a session test';;
     configure) configure;;
     verify) verify;;
-    *) echo 'Usage: sh storage.sh inspect|configure|verify [--profile xfce|lxqt|openbox|mate]' >&2; exit 2;;
+    *) echo 'Usage: sh storage.sh inspect|configure|verify [--profile xfce|lxqt|openbox|mate|jwm]' >&2; exit 2;;
 esac

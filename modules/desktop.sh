@@ -1,5 +1,5 @@
 #!/bin/sh
-# Small coordinator for LXQt, Openbox Lite and MATE. Native modules retain ownership of package/configuration work.
+# Small coordinator for LXQt, Openbox Lite, MATE and JWM Ultralight. Native modules retain ownership of package/configuration work.
 set -u
 export LC_ALL=C
 SELF=$(readlink -f "$0"); DIR=${SELF%/*}
@@ -7,6 +7,7 @@ PROFILE=${1-}; shift
 case $PROFILE in
     lxqt) SESSION_PACKAGE=lxqt-session;;
     openbox) SESSION_PACKAGE=openbox;;
+    jwm) SESSION_PACKAGE=jwm;;
     mate) SESSION_PACKAGE=mate-session-manager;;
     *) echo 'FAIL: unsupported or unqualified desktop profile' >&2; exit 2;;
 esac
@@ -15,10 +16,10 @@ case $ACTION in inspect|configure|verify) ;; *) echo "Usage: setup-$PROFILE.sh i
 case $IFACE in ''|*[!a-zA-Z0-9_.-]*|lo|-*) echo 'UNVERIFIED: specify one interface' >&2; exit 42;; esac
 base_platform() {
     case $(cat /etc/alpine-release 2>/dev/null) in 3.24.*) ;; *) return 1;; esac
-    # The 32-bit edition offers LXQt only.
+    # The 32-bit edition offers LXQt and JWM Ultralight.
     case $(apk --print-arch) in
         x86_64) ;;
-        x86) [ "$PROFILE" = lxqt ];;
+        x86) case $PROFILE in lxqt|jwm) ;; *) return 1;; esac;;
         *) return 1;;
     esac
 }
@@ -113,6 +114,7 @@ graphical() {
     case $PROFILE in
         lxqt) [ "${XDG_CURRENT_DESKTOP-}" = LXQt ] || return 1; session_service=sddm;;
         openbox) case ${DESKTOP_SESSION-} in openbox|openbox-lite) ;; *) return 1;; esac; session_service=lightdm;;
+        jwm) [ "${DESKTOP_SESSION-}" = jwm-ultralight ] || return 1; session_service=lightdm;;
         mate) [ "${XDG_CURRENT_DESKTOP-}" = MATE ] || return 1; session_service=lightdm;;
     esac
     context=$(timeout 10 loginctl show-session "$XDG_SESSION_ID") || return 1
@@ -188,6 +190,9 @@ step() {
     "$@"; code=$?
     if [ "$code" != 0 ]; then stopped "$name" "$code"; exit "$code"; fi
 }
+light_jwm() {
+    [ "$PROFILE" = jwm ]
+}
 network_owned() {
     [ "$(timeout 8 nmcli -g GENERAL.STATE device show "$IFACE" 2>/dev/null)" = '100 (connected)' ] || return 1
     ps -eo args | awk -v n="$IFACE" '$1 ~ /(^|\/)(udhcpc|dhcpcd)$/ {
@@ -199,16 +204,22 @@ case $ACTION in
     inspect)
         platform || { echo "UNVERIFIED: requires native Alpine v3.24 x86_64 $PROFILE baseline"; exit 42; }
         cat /etc/alpine-release; apk --print-arch
-        sh "$DIR/network.sh" inspect "$IFACE"
-        sh "$DIR/audio.sh" inspect
+        if light_jwm; then
+            ip address show dev "$IFACE"
+            rc-service iwd status
+            aplay -l
+        else
+            sh "$DIR/network.sh" inspect "$IFACE"
+            sh "$DIR/audio.sh" inspect
+        fi
         sh "$DIR/storage.sh" inspect --profile "$PROFILE"
         sh "$DIR/memory.sh" inspect
         echo 'UNVERIFIED: inventories are not graphical functionality; inspect custom configuration before configure'
         ;;
     configure)
-        # Root setup installs the Openbox baseline itself; Alpine has no
-        # setup-desktop profile for it. LXQt and MATE still need "setup-desktop".
-        if [ "$PROFILE" = openbox ] && [ "$(id -u)" = 0 ]; then
+        # Root setup installs the Openbox and JWM baselines itself; Alpine has no
+        # setup-desktop profile for them. LXQt and MATE still need "setup-desktop".
+        if { [ "$PROFILE" = openbox ] || [ "$PROFILE" = jwm ]; } && [ "$(id -u)" = 0 ]; then
             base_platform || { echo 'UNVERIFIED: requires Alpine v3.24 x86_64'; exit 42; }
         else
             platform || { echo "UNVERIFIED: requires native Alpine v3.24 x86_64 $PROFILE baseline"; exit 42; }
@@ -216,15 +227,23 @@ case $ACTION in
         if [ "$(id -u)" = 0 ]; then
             case $PROFILE in
                 openbox) module openbox system;;
+                jwm) module jwm system;;
                 mate) step 'MATE session services' configure_mate_session;;
                 *) step 'LXQt login entry' configure_lxqt_session;;
             esac
-            step network sh "$DIR/network.sh" stage "$IFACE"
-            module audio configure
+            if ! light_jwm; then
+                step network sh "$DIR/network.sh" stage "$IFACE"
+                module audio configure
+            fi
             step storage sh "$DIR/storage.sh" configure --profile "$PROFILE"
             memory_step
             module software configure
             echo 'PASS: system configuration completed; native session and display manager retained'
+            if light_jwm; then
+                echo '==== Alpine Desktop Setup: system setup finished. Nothing failed. ===='
+                echo 'Reboot to start JWM with ALSA and iwd. Wired network settings are unchanged.'
+                exit 42
+            fi
             if ! network_owned; then echo 'UNVERIFIED: attended local-console network activation required separately; never activate from SSH or unattended setup'; fi
             echo 'UNVERIFIED: reboot, then log in as the ordinary user and verify; no per-user configure command is required'
             if network_owned; then finished owned
@@ -232,8 +251,8 @@ case $ACTION in
             else finished unavailable; fi
         else
             graphical || { echo 'UNVERIFIED: requires a genuine local ordinary-user desktop session'; exit 42; }
-            if [ "$PROFILE" = openbox ]; then module openbox configure; fi
-            module audio configure
+            if [ "$PROFILE" = openbox ] || [ "$PROFILE" = jwm ]; then module "$PROFILE" configure; fi
+            if ! light_jwm; then module audio configure; fi
             echo 'UNVERIFIED: reboot and log in before verification; no forced reboot or process cleanup'
         fi
         exit 42;;
@@ -251,7 +270,12 @@ case $ACTION in
         }
         printf '{"schema_version":1,"profile":"%s","desktop_functionally_verified":false,"checks":{' "$PROFILE"
         probe compatibility 'Alpine release; architecture; native session package' platform
-        probe network_ownership 'nmcli state; competing DHCP processes' network_owned
+        if light_jwm; then
+            probe wireless_service 'iwd process only' pgrep -x iwd
+            emit network_ownership UNVERIFIED 'Native wired networking and iwd' 'requires interface check'
+        else
+            probe network_ownership 'nmcli state; competing DHCP processes' network_owned
+        fi
         # shellcheck disable=SC2016
         probe address 'ip -4 address' sh -c 'ip -4 address show dev "$1" | grep -q "inet "' sh "$IFACE"
         # shellcheck disable=SC2016
@@ -264,7 +288,11 @@ case $ACTION in
         if graphical; then
             emit session PASS 'Active local ordinary-user session matches profile' 'loginctl show-session'
             probe session_bus 'native session D-Bus response' timeout 10 dbus-send --session --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.ListNames
-            probe audio 'native user service and client checks' sh "$DIR/audio.sh" verify
+            if light_jwm; then
+                probe audio 'ALSA playback device inventory' aplay -l
+            else
+                probe audio 'native user service and client checks' sh "$DIR/audio.sh" verify
+            fi
             probe power 'UPower information' timeout 10 upower -d
         else
             for key in session session_bus audio power; do emit "$key" UNVERIFIED 'Requires actual ordinary-user graphical session' 'caller context'; done
