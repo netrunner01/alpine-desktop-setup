@@ -45,7 +45,7 @@ The 32-bit ISO (`x86_32`) offers LXQt and JWM Ultralight. Both booted
 in QEMU with BIOS and 32-bit UEFI. A modern JavaScript browser
 needs 2 GB of RAM and a CPU with SSE2 (Pentium 4, Pentium M, Atom, Athlon 64
 or newer); on older CPUs the desktop works but Firefox does not start. LXQt
-idles at 200 MB there.
+idles at 200 MB. JWM Ultralight idles at ~80MB.
 
 ## Screenshots
 
